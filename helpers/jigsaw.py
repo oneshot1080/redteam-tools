@@ -1,54 +1,35 @@
 import sys
 import random
+import argparse
 
-WORDLIST = [
-    "system", "update", "service", "network", "kernel", 
-    "buffer", "status", "report", "config", "memory",
-    "driver", "process", "thread", "socket", "packet",
-    "device", "handle", "access", "policy", "active"
-]
+def jigsaw_binary(data):
+    indices = list(range(len(data)))
+    random.shuffle(indices)
+    
+    output = bytearray()
+    for idx in indices:
+        # Format: [4 bytes junk][4 bytes index][1 byte value] = 9 bytes per fragment
+        junk = random.getrandbits(32).to_bytes(4, 'little')
+        output.extend(junk)
+        output.extend(idx.to_bytes(4, 'little'))
+        output.extend(data[idx].to_bytes(1, 'little'))
+    return output
 
-def split_shellcode(data):
-    indexed_pieces = list(enumerate(data))
+def main():
+    parser = argparse.ArgumentParser(description="Binary Jigsaw Obfuscator")
+    parser.add_argument("input", help="Input file")
+    parser.add_argument("output", help="Output file")
     
-    random.shuffle(indexed_pieces)
+    args = parser.parse_args()
     
-    final_payload = ""
-    
-    for original_index, byte_value in indexed_pieces:
-        junk_word = random.choice(WORDLIST)
+    with open(args.input, "rb") as f:
+        data = f.read()
         
-        fragment = f"{junk_word}-{original_index}-{byte_value} "
-        final_payload += fragment
-
-    return final_payload.encode('utf-8')
+    obfuscated = jigsaw_binary(data)
+    
+    with open(args.output, "wb") as f:
+        f.write(obfuscated)
+    print(f"[+] Binary Jigsaw complete: {len(data)} bytes -> {len(obfuscated)} bytes")
 
 if __name__ == "__main__":
-    if (len(sys.argv) < 2):
-        print("Usage: python jigsaw.py <input_file> [output_file]")
-        sys.exit(1)
-    
-    input_file = sys.argv[1]
-    
-    parts = input_file.rsplit('.', 1)
-    if len(sys.argv) == 2:
-        output_file = f"{parts[0]}_splitted.{parts[1]}" if len(parts) > 1 else f"{input_file}_splitted"
-    else:
-        output_file = sys.argv[2]
-
-    try:
-        with open(input_file, 'rb') as f:
-            data = f.read()
-
-        splitted_data = split_shellcode(data)
-
-        with open(output_file, "wb") as f:
-            f.write(splitted_data)
-
-        print(f"[*] Done! {input_file} has been splitted and mixed with junk data.")
-        print(f"[*] Output file: {output_file}")
-        print(f"[*] Original Len: {len(data)} bytes")
-        print(f"[*] Splitted Len: {len(splitted_data)} bytes")
-        
-    except Exception as e:
-        print(f"[!] Error: {e}")
+    main()

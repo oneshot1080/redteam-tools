@@ -271,39 +271,56 @@ const vec2: @Vector(4, f32) = .{ 5.0, 6.0, 7.0, 8.0 };
 const result = vec1 + vec2; // Cộng song song 4 phần tử
 ```
 
-## 10. Process Initialization (std.process.Init)
-Trong Zig 0.16.0, hàm `main` nhận struct `Init` cung cấp mọi tài nguyên hệ thống cần thiết.
+## 10. Process Initialization (std.process.Init) - DEPRECATED
+~~Trong Zig 0.16.0, hàm `main` nhận struct `Init` cung cấp mọi tài nguyên hệ thống cần thiết.~~
+**Lưu ý:** Việc sử dụng `std.process.Init` sẽ kéo theo rất nhiều chuỗi (strings) từ `ntdll.dll` và `std` library vào binary, làm giảm tính stealth.
+
+### 10.1 Silent Main Pattern (Recommended)
+Sử dụng entry point không tham số và tự quản lý tài nguyên để tối ưu hóa kích thước và tính bí mật.
 
 ```zig
-pub fn main(init: std.process.Init) !void {
-    // 1. General Purpose Allocator (GPA)
-    const gpa = init.gpa;
+pub fn main() void {
+    // Tự khởi tạo allocator nếu cần
+    var arena = std.heap.ArenaAllocator.init(std.heap.page_allocator);
+    defer arena.deinit();
     
-    // 2. Arena Allocator (Tự động dọn dẹp khi exit)
-    const arena = init.arena.allocator();
-    
-    // 3. I/O Implementation
-    const io = init.io;
-    
-    // 4. Command Line Arguments (Khuyên dùng Arena)
-    const args = try init.minimal.args.toSlice(arena);
+    // Tự parse command line bằng WinAPI (GetCommandLineW)
 }
 ```
 
-## 11. I/O Model (std.Io)
-Mô hình I/O mới dựa trên async-aware `Io` instance.
+## 11. Reducing Binary String Footprint (Tối ưu hóa chuỗi)
+
+### 11.1 Custom Panic Handler
+Để loại bỏ các chuỗi báo lỗi mặc định của Zig (như "AntivirusInterference", "stack tracing is disabled"), hãy định nghĩa một hàm `panic` tùy chỉnh:
 
 ```zig
-// Ghi file đơn giản (Atomic-like)
-try std.Io.Dir.cwd().writeFile(io, .{
-    .sub_path = "output.txt",
-    .data = "hello world",
-});
+pub fn panic(msg: []const u8, error_return_trace: ?*std.builtin.StackTrace, ret_addr: ?usize) noreturn {
+    _ = msg; _ = error_return_trace; _ = ret_addr;
+    // Thoát âm thầm mà không in gì cả
+    windows.kernel32.ExitProcess(1);
+}
+```
 
-// Ghi file dạng stream
-const file = try std.Io.Dir.cwd().createFile(io, "log.txt", .{});
-defer file.close(io);
-try file.writeStreamingAll(io, "data packet");
+### 11.2 Avoiding std.os.windows
+Namespace `std.os.windows` chứa hàng trăm định nghĩa hàm và chuỗi ntdll. Để binary "sạch", hãy tự định nghĩa các kiểu dữ liệu và extern functions:
+
+```zig
+// Tự định nghĩa thay vì dùng std.os.windows
+const HANDLE = ?*anyopaque;
+const DWORD = u32;
+const LPVOID = ?*anyopaque;
+
+extern "kernel32" fn VirtualAlloc(lpAddress: LPVOID, dwSize: usize, flAllocationType: DWORD, flProtect: DWORD) callconv(WINAPI) LPVOID;
+```
+
+### 11.3 Comptime Debug Stripping
+Luôn bọc các hàm in debug bằng `comptime` check để trình biên dịch xóa bỏ hoàn toàn các chuỗi debug trong bản Release.
+
+```zig
+const is_debug = builtin.mode == .Debug;
+fn dbg(comptime fmt: []const u8, args: anytype) void {
+    if (is_debug) std.debug.print(fmt, args);
+}
 ```
 
 ---
