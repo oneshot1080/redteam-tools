@@ -1,0 +1,10 @@
+*.exe
+*.pdb
+*.enc
+
+.vscode/*
+.zig-cache/*
+
+GEMINI.md
+
+*.tmp
