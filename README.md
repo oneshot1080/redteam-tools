@@ -1,16 +1,35 @@
-# Red-Team Malware Development Learning Path
+# Red-Team Malware Development Learning Path (Zig 0.16.0)
 
-This repository tracks my personal journey and process of learning Red-Team malware development. I provide updates every 3 days to document new techniques, theories, and implementations.
+Dự án nghiên cứu và phát triển stealthy loader tập trung vào các kỹ thuật giảm thiểu khả năng nhận diện (Evasion) và tương tác tầng thấp với Windows Kernel.
+
+## Tính năng nổi bật
+- **Direct Syscalls:** Thực thi `NtAllocateVirtualMemory` thông qua lời gọi hệ thống trực tiếp, bypass hoàn toàn các user-mode hooks của EDR.
+- **Dynamic SSN Extraction:** Tự động phân giải System Service Number tại runtime, đảm bảo tính tương thích trên các phiên bản Windows.
+- **Binary Jigsaw Obfuscation:** Phá vỡ tính tuyến tính của shellcode bằng kỹ thuật phân mảnh và chèn dữ liệu nhiễu.
+- **API Hashing & PEB Traversal:** Không sử dụng IAT (Import Address Table), tìm kiếm địa chỉ hàm trực tiếp từ bộ nhớ DLL.
+- **Multi-layered Encryption:** Bảo vệ payload qua nhiều lớp (XOR -> Jigsaw -> LCG).
+
+## Lộ trình nghiên cứu (Roadmap)
+Dự án được cấu trúc theo các giai đoạn tiến hóa kỹ thuật để phục vụ mục đích đào tạo:
+1. [Stage 1: WinAPI Basics](./docs/stage_1_winapi.md)
+2. [Stage 2: Static Evasion](./docs/stage_2_static_evasion.md)
+3. [Stage 3: Dynamic Evasion](./docs/stage_3_dynamic_evasion.md)
+4. [Stage 4: Hook Evasion (Syscalls)](./docs/stage_4_syscall_evasion.md)
 
 ## How to use this repo
+1. **Read `docs/stage_X.md`**: Hiểu rõ mục tiêu và cơ chế bypass của từng giai đoạn.
+2. **Understand the theory**: Nắm vững Windows Internals trước khi đi vào mã nguồn.
+3. **Code it yourself**: Tự triển khai lại các kỹ thuật để hiểu sâu bản chất.
+4. **Enjoy the world**: Explore memory management, complex algorithms, and ~~stupid~~ Windows.
 
-1.  **Read `Stage_X/Stage_X.md`**: Get a brief and general overview of the purposes and goals of each specific stage.
-2.  **Read `Stage_X/Learning Path.md`**: Dive into the technical details, resources, and step-by-step guides for that stage.
-3.  **Understand the theory and ideas**: Before jumping into the code, ensure you grasp the underlying Windows internals or architectural concepts.
-4.  **Code it yourself**: Implement the techniques in any language you prefer. 
-    > *Note: I am personally using this journey to learn **Zig** while building these projects.*
-5.  **Enjoy the world**: Explore memory management, complex algorithms, and ~~stupid~~ Windows.
+## Build Command
+```powershell
+zig build-exe loader.zig -O ReleaseSmall -fstrip -target x86_64-windows
+```
+
+## Tham khảo (References)
+Dự án được phát triển dựa trên các khái niệm và kỹ thuật từ:
+- [goodboy-framework](https://github.com/F2u0a0d3/goodboy-framework)
 
 ---
-Reference: goodboy framework
 *Disclaimer: This repository is for educational purposes only. Always practice ethical hacking and stay within legal boundaries.*
