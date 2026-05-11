@@ -55,4 +55,4 @@ Mọi bản cập nhật loader cần được kiểm tra qua các bước:
 3.  **Entropy Check:** Đảm bảo độ hỗn loạn của payload không vượt quá mức cho phép để tránh bị engine phân tích tĩnh đánh dấu.
 
 ---
-*Ghi chú: Luôn ưu tiên sự điềm tĩnh và chính xác trong quá trình gỡ lỗi. Mỗi lỗi phát sinh là một cơ hội để hiểu sâu hơn về kiến trúc hệ điều hành.*
+*Ghi chú: Update thường xuyên (tối thiểu 3 ngày/lần) dưới sự giám sát của thầy Toản (aka @xF4t3)*
