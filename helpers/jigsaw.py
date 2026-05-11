@@ -13,6 +13,12 @@ def jigsaw_binary(data):
         output.extend(junk)
         output.extend(idx.to_bytes(4, 'little'))
         output.extend(data[idx].to_bytes(1, 'little'))
+    
+    # Apply XOR key to the entire obfuscated payload
+    xor_key = [0xDE, 0xAD, 0xBE, 0xEF, 0x13, 0x37]
+    for i in range(len(output)):
+        output[i] ^= xor_key[i % len(xor_key)]
+        
     return output
 
 def main():
