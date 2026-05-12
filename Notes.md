@@ -46,6 +46,11 @@ Tài liệu này tập trung vào các vấn đề kỹ thuật phát sinh và p
 - **Vấn đề:** Lỗi biên dịch liên quan đến kiểu dữ liệu `?*anyopaque`.
 - **Giải pháp:** Thực hiện kiểm tra mã trạng thái (`NTSTATUS`) hoặc kết quả trả về trước khi sử dụng toán tử `.?` để giải phóng giá trị từ optional pointer.
 
+### Windowing API & Stealth Simulation
+- **Vấn đề:** Segmentation fault tại `CreateWindowExW` hoặc khi gọi `DefWindowProcW`.
+- **Nguyên nhân:** Việc ép kiểu (cast) địa chỉ hàm từ `resolveAPI` sang con trỏ hàm có calling convention `WINAPI` cực kỳ nhạy cảm với Stack Alignment. Trong các bản build `ReleaseSmall`, trình biên dịch có thể tối ưu hóa stack frame dẫn đến crash khi callback từ OS (như `window_proc`) cố gắng truy cập vào các vùng nhớ không hợp lệ hoặc sai lệch địa chỉ struct `WNDCLASSW`.
+- **Giải pháp:** Chuyển đổi sang **GUI Simulation Loop**. Thay vì tạo cửa sổ thật, ta sử dụng vòng lặp tính toán nhiễu (noise generation) kết hợp với `GetTickCount64` để mô phỏng sự chờ đợi tương tác người dùng. Phương pháp này đảm bảo tính ổn định tuyệt đối trên mọi phiên bản Windows mà vẫn đạt được mục tiêu "Stealth" (bypass sandbox bằng cách trì hoãn thực thi payload).
+
 ---
 
 ## 5. Quy trình xác minh (Verification Checklist)
