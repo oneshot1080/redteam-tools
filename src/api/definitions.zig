@@ -89,6 +89,30 @@ pub const CREATE_FILE = *const fn ([*:0]const u16, u32, u32, ?*anyopaque, u32, u
 pub const WRITE_FILE = *const fn (windows.HANDLE, ?*const anyopaque, u32, ?*u32, ?*anyopaque) callconv(WINAPI) i32;
 pub const SET_FILE_PTR = *const fn (windows.HANDLE, i32, ?*i32, u32) callconv(WINAPI) u32;
 
+// Syscall Prototypes
+pub const NT_CREATE_THREAD_EX = *const fn (
+    ?*windows.HANDLE, // ThreadHandle
+    u32, // DesiredAccess
+    ?*anyopaque, // ObjectAttributes
+    windows.HANDLE, // ProcessHandle
+    ?*anyopaque, // lpStartAddress
+    ?*anyopaque, // lpParameter
+    u32, // Flags
+    usize, // StackZeroBits
+    usize, // SizeOfStackCommit
+    usize, // SizeOfStackReserve
+    ?*anyopaque // lpBytesBuffer
+) callconv(WINAPI) i32;
+
+pub const NT_ALLOCATE_VIRTUAL_MEMORY = *const fn (
+    windows.HANDLE, // ProcessHandle
+    ?*?*anyopaque, // BaseAddress
+    usize, // ZeroBits
+    ?*usize, // RegionSize
+    u32, // AllocationType
+    u32 // Protect
+) callconv(WINAPI) i32;
+
 // GDI & Windowing
 pub const GET_DC = *const fn (?windows.HWND) callconv(WINAPI) ?common.HDC;
 pub const RELEASE_DC = *const fn (?windows.HWND, common.HDC) callconv(WINAPI) i32;
