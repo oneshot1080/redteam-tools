@@ -1,8 +1,8 @@
 const std = @import("std");
-const root = @import("../root.zig");
-const api = root.api;
-const syscalls = root.core.syscalls;
-const dbg = root.common.dbg;
+const syscalls = @import("syscalls.zig");
+const defs = @import("../definitions/definitions.zig");
+const common = @import("../common.zig");
+const dbg = common.dbg;
 
 pub fn listProcesses(allocator: std.mem.Allocator) !void {
     dbg("Gathering Process List via Indirect Syscall (NtQuerySystemInformation)...", .{});
@@ -16,7 +16,7 @@ pub fn listProcesses(allocator: std.mem.Allocator) !void {
     // 1. Query System Info (Loop until buffer is big enough)
     while (true) {
         const status = syscalls.NtQuerySystemInformation(
-            api.defs.SystemProcessInformation,
+            defs.SystemProcessInformation,
             buffer.ptr,
             buffer_size,
             &return_length,
@@ -38,7 +38,7 @@ pub fn listProcesses(allocator: std.mem.Allocator) !void {
     // 2. Parse the buffer
     var offset: usize = 0;
     while (true) {
-        const p_info: *api.defs.SYSTEM_PROCESS_INFORMATION = @ptrCast(@alignCast(buffer[offset..].ptr));
+        const p_info: *defs.SYSTEM_PROCESS_INFORMATION = @ptrCast(@alignCast(buffer[offset..].ptr));
         
         const pid = @intFromPtr(p_info.UniqueProcessId);
         
@@ -60,3 +60,59 @@ pub fn listProcesses(allocator: std.mem.Allocator) !void {
     
     dbg("Process listing complete.", .{});
 }
+
+pub fn findProcessIdByName(allocator: std.mem.Allocator, target_name: []const u8) !?u32 {
+    var buffer_size: u32 = 0x10000;
+    var buffer = try allocator.alloc(u8, buffer_size);
+    defer allocator.free(buffer);
+
+    var return_length: u32 = 0;
+
+    while (true) {
+        const status = syscalls.NtQuerySystemInformation(
+            defs.SystemProcessInformation,
+            buffer.ptr,
+            buffer_size,
+            &return_length,
+        );
+        if (status == 0) break;
+        if (status == 0xC0000004) {
+            allocator.free(buffer);
+            buffer_size = return_length + 0x2000;
+            buffer = try allocator.alloc(u8, buffer_size);
+            continue;
+        }
+        return error.SyscallFailed;
+    }
+
+    var offset: usize = 0;
+    while (true) {
+        const p_info: *defs.SYSTEM_PROCESS_INFORMATION = @ptrCast(@alignCast(buffer[offset..].ptr));
+        const pid = @as(u32, @intCast(@intFromPtr(p_info.UniqueProcessId)));
+
+        if (p_info.ImageName.Buffer) |name_ptr| {
+            const name_len = p_info.ImageName.Length / 2;
+            const name_u16 = name_ptr[0..name_len];
+            if (compareUtf16WithUtf8(name_u16, target_name)) {
+                return pid;
+            }
+        }
+
+        if (p_info.NextEntryOffset == 0) break;
+        offset += p_info.NextEntryOffset;
+    }
+    return null;
+}
+
+fn compareUtf16WithUtf8(utf16: []const u16, utf8: []const u8) bool {
+    var utf8_idx: usize = 0;
+    for (utf16) |c16| {
+        if (utf8_idx >= utf8.len) return false;
+        // Simple comparison for ASCII-compatible characters in UTF16
+        if (c16 > 127) return false; // Non-ASCII not supported in this simple compare
+        if (@as(u8, @intCast(c16)) != utf8[utf8_idx]) return false;
+        utf8_idx += 1;
+    }
+    return utf8_idx == utf8.len;
+}
+

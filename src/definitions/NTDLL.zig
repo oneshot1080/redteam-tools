@@ -13,13 +13,13 @@ const PROCESS = @import("PROCESS.zig");
 // ===================================================================
 // Syscall Function Prototypes
 // ===================================================================
-pub const NT_QIP = *const fn (common.windows.HANDLE, u32, *anyopaque, u32, ?*u32) callconv(WINAPI) i32;
+pub const NT_QIP = *const fn (common.HANDLE, u32, *anyopaque, u32, ?*u32) callconv(WINAPI) i32;
 
 pub const NT_CREATE_THREAD_EX = *const fn (
-    ?*common.windows.HANDLE, // ThreadHandle
+    ?*common.HANDLE, // ThreadHandle
     u32, // DesiredAccess
     ?*anyopaque, // ObjectAttributes
-    common.windows.HANDLE, // ProcessHandle
+    common.HANDLE, // ProcessHandle
     ?*anyopaque, // lpStartAddress
     ?*anyopaque, // lpParameter
     u32, // Flags
@@ -30,12 +30,28 @@ pub const NT_CREATE_THREAD_EX = *const fn (
 ) callconv(WINAPI) i32;
 
 pub const NT_ALLOCATE_VIRTUAL_MEMORY = *const fn (
-    common.windows.HANDLE, // ProcessHandle
+    common.HANDLE, // ProcessHandle
     ?*?*anyopaque, // BaseAddress
     usize, // ZeroBits
     ?*usize, // RegionSize
     u32, // AllocationType
     u32 // Protect
+) callconv(WINAPI) i32;
+
+pub const NT_PROTECT_VIRTUAL_MEMORY = *const fn (
+    common.HANDLE, // ProcessHandle
+    ?*?*anyopaque, // BaseAddress
+    ?*usize, // RegionSize
+    u32, // NewProtect
+    *u32 // OldProtect
+) callconv(WINAPI) i32;
+
+pub const NT_WRITE_VIRTUAL_MEMORY = *const fn (
+    common.HANDLE, // ProcessHandle
+    ?*anyopaque, // BaseAddress
+    ?*const anyopaque, // Buffer
+    usize, // NumberOfBytesToWrite
+    ?*usize // NumberOfBytesWritten
 ) callconv(WINAPI) i32;
 
 // ===================================================================

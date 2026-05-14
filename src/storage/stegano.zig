@@ -1,6 +1,6 @@
 const std = @import("std");
-const root = @import("../root.zig");
-const dbg = root.common.dbg;
+const common = @import("../common.zig");
+const dbg = common.dbg;
 
 pub const BOF_MAGIC: u32 = 0xB0F0B0F0;
 

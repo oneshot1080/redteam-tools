@@ -12,10 +12,48 @@ const PEB = @import("PEB.zig");
 // System Information Classes
 // ===================================================================
 pub const SystemProcessInformation = 5;
+pub const ProcessBasicInformation = 0;
 
 // ===================================================================
 // Process Information Structures
 // ===================================================================
+pub const PROCESS_BASIC_INFORMATION = extern struct {
+    ExitStatus: i32,
+    PebBaseAddress: ?*PEB.PEB,
+    AffinityMask: usize,
+    BasePriority: i32,
+    UniqueProcessId: usize,
+    InheritedFromUniqueProcessId: usize,
+};
+
+pub const STARTUPINFOW = extern struct {
+    cb: u32,
+    lpReserved: ?[*:0]u16,
+    lpDesktop: ?[*:0]u16,
+    lpTitle: ?[*:0]u16,
+    dwX: u32,
+    dwY: u32,
+    dwXSize: u32,
+    dwYSize: u32,
+    dwXCountChars: u32,
+    dwYCountChars: u32,
+    dwFillAttribute: u32,
+    dwFlags: u32,
+    wShowWindow: u16,
+    cbReserved2: u16,
+    lpReserved2: ?*u8,
+    hStdInput: ?*anyopaque,
+    hStdOutput: ?*anyopaque,
+    hStdError: ?*anyopaque,
+};
+
+pub const PROCESS_INFORMATION = extern struct {
+    hProcess: ?common.HANDLE,
+    hThread: ?common.HANDLE,
+    dwProcessId: u32,
+    dwThreadId: u32,
+};
+
 pub const SYSTEM_PROCESS_INFORMATION = extern struct {
     NextEntryOffset: u32,
     NumberOfThreads: u32,
@@ -28,8 +66,8 @@ pub const SYSTEM_PROCESS_INFORMATION = extern struct {
     KernelTime: i64,
     ImageName: PEB.UNICODE_STRING,
     BasePriority: i32,
-    UniqueProcessId: common.windows.HANDLE,
-    InheritedFromUniqueProcessId: common.windows.HANDLE,
+    UniqueProcessId: common.HANDLE,
+    InheritedFromUniqueProcessId: common.HANDLE,
     HandleCount: u32,
     SessionId: u32,
     UniqueProcessKey: usize,
