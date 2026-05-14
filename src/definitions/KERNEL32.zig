@@ -53,6 +53,47 @@ const PEB = @import("PEB.zig");
 const PROCESS = @import("PROCESS.zig");
 
 // ===================================================================
+// Windows Structures
+// ===================================================================
+pub const SYSTEM_INFO = extern struct {
+    ProcessorArchitecture: u16,
+    Reserved: u16,
+    PageSize: u32,
+    MinimumApplicationAddress: *anyopaque,
+    MaximumApplicationAddress: *anyopaque,
+    ActiveProcessorMask: usize,
+    NumberOfProcessors: u32,
+    ProcessorType: u32,
+    AllocationGranularity: u32,
+    ProcessorLevel: u16,
+    ProcessorRevision: u16,
+};
+
+pub const MEMORYSTATUSEX = extern struct {
+    dwLength: u32,
+    dwMemoryLoad: u32,
+    ullTotalPhys: u64,
+    ullAvailPhys: u64,
+    ullTotalPageFile: u64,
+    ullAvailPageFile: u64,
+    ullTotalVirtual: u64,
+    ullAvailVirtual: u64,
+    ullAvailExtendedVirtual: u64,
+};
+
+pub const MSG = extern struct {
+    hwnd: ?common.windows.HWND,
+    message: u32,
+    wParam: usize,
+    lParam: isize,
+    time: u32,
+    pt: extern struct {
+        x: i32,
+        y: i32,
+    },
+};
+
+// ===================================================================
 // Re-export Constants (from CONSTANTS.zig)
 // ===================================================================
 pub usingnamespace CONSTANTS;
