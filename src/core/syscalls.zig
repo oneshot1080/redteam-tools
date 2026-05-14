@@ -1,7 +1,8 @@
 const std = @import("std");
-const root = @import("../root.zig");
-const resolver = root.api.resolver;
-const dbg = root.common.dbg;
+const common = @import("../common.zig");
+const resolver = @import("../api/resolver.zig");
+const hashes = @import("../definitions/HASHES.zig");
+const dbg = common.dbg;
 
 pub inline fn read_ssn(func: ?[*]const u8) ?u16 {
     const ptr = func orelse return null;
@@ -58,9 +59,11 @@ pub inline fn callSyscall(comptime dll_hash: u32, comptime func_hash: u32, args:
 }
 
 pub fn NtQuerySystemInformation(system_info_class: u32, system_info: ?*anyopaque, system_info_len: u32, return_len: ?*u32) usize {
-    return callSyscall(resolver.H_NTDLL, comptime resolver.additiveHash("NtQuerySystemInformation"), .{ system_info_class, system_info, system_info_len, return_len });
+    return callSyscall(hashes.H_NTDLL, comptime resolver.additiveHash("NtQuerySystemInformation"), .{ system_info_class, system_info, system_info_len, return_len });
 }
 
 pub fn NtUserGetAsyncKeyState(vKey: i32) usize {
-    return callSyscall(resolver.H_WIN32U, comptime resolver.additiveHash("NtUserGetAsyncKeyState"), .{ vKey });
+    return callSyscall(hashes.H_WIN32U, comptime resolver.additiveHash("NtUserGetAsyncKeyState"), .{ vKey });
+}
+me resolver.additiveHash("NtUserGetAsyncKeyState"), .{ vKey });
 }
