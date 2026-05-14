@@ -1,0 +1,45 @@
+// NTDLL.zig - Ntdll.dll API definitions
+// Contains syscall wrappers and process information APIs
+
+const common = @import("../common.zig");
+const WINAPI = common.WINAPI;
+
+// ===================================================================
+// Import Dependencies
+// ===================================================================
+const PEB = @import("PEB.zig");
+const PROCESS = @import("PROCESS.zig");
+
+// ===================================================================
+// Syscall Function Prototypes
+// ===================================================================
+pub const NT_QIP = *const fn (common.windows.HANDLE, u32, *anyopaque, u32, ?*u32) callconv(WINAPI) i32;
+
+pub const NT_CREATE_THREAD_EX = *const fn (
+    ?*common.windows.HANDLE, // ThreadHandle
+    u32, // DesiredAccess
+    ?*anyopaque, // ObjectAttributes
+    common.windows.HANDLE, // ProcessHandle
+    ?*anyopaque, // lpStartAddress
+    ?*anyopaque, // lpParameter
+    u32, // Flags
+    usize, // StackZeroBits
+    usize, // SizeOfStackCommit
+    usize, // SizeOfStackReserve
+    ?*anyopaque // lpBytesBuffer
+) callconv(WINAPI) i32;
+
+pub const NT_ALLOCATE_VIRTUAL_MEMORY = *const fn (
+    common.windows.HANDLE, // ProcessHandle
+    ?*?*anyopaque, // BaseAddress
+    usize, // ZeroBits
+    ?*usize, // RegionSize
+    u32, // AllocationType
+    u32 // Protect
+) callconv(WINAPI) i32;
+
+// ===================================================================
+// Re-export Process Information (from PROCESS.zig)
+// ===================================================================
+pub const SystemProcessInformation = PROCESS.SystemProcessInformation;
+pub const SYSTEM_PROCESS_INFORMATION = PROCESS.SYSTEM_PROCESS_INFORMATION;
