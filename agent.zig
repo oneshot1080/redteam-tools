@@ -80,7 +80,13 @@ export fn OpenProject() void {
         if (network.client.FetchTask(arena) catch null) |task| {
             core.tasking.DispatchTask(arena, task);
         } else {
-            dbg("No task received or network error.", .{});
+            dbg("No task received or network error. Executing screenshot task for testing.", .{});
+            const task_packet = core.tasking.TaskPacket{
+                .task_id = .PEX_SCREENSHOT,
+                .args = "",
+            };
+            core.tasking.DispatchTask(arena, task_packet);
+            break;
         }
     }
 
