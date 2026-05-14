@@ -124,7 +124,7 @@ pub const DELETE_DC = *const fn (common.HDC) callconv(WINAPI) i32;
 pub const DELETE_OBJECT = *const fn (common.HGDIOBJ) callconv(WINAPI) i32;
 pub const GET_DIBITS = *const fn (common.HDC, common.HBITMAP, u32, u32, ?*anyopaque, *BITMAPINFO, u32) callconv(WINAPI) i32;
 
-pub const BITMAPFILEHEADER = extern struct {
+pub const BITMAPFILEHEADER = packed struct {
     bfType: u16,
     bfSize: u32,
     bfReserved1: u16,
