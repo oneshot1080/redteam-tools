@@ -112,12 +112,20 @@ pub fn takeScreenshot() !void {
 
     _ = pGetDIBits(hdcMemDC, hbmScreen, 0, @intCast(nHeight), pPixels, &bmi, DIB_RGB_COLORS);
 
-    var bfh: root.api.defs.BITMAPFILEHEADER = undefined;
-    bfh.bfType = 0x4D42; // 'BM'
-    bfh.bfOffBits = @sizeOf(root.api.defs.BITMAPFILEHEADER) + @sizeOf(root.api.defs.BITMAPINFOHEADER);
-    bfh.bfSize = @as(u32, @intCast(bfh.bfOffBits)) + @as(u32, @intCast(dwBmpSize));
-    bfh.bfReserved1 = 0;
-    bfh.bfReserved2 = 0;
+    // Manually serialize BITMAPFILEHEADER (14 bytes) to avoid any struct padding issues
+    var bfh_bytes: [14]u8 = undefined;
+    bfh_bytes[0] = 'B';
+    bfh_bytes[1] = 'M';
+    
+    const file_size = 54 + @as(u32, @intCast(dwBmpSize));
+    std.mem.writeInt(u32, bfh_bytes[2..6], file_size, .little);
+    
+    bfh_bytes[6] = 0; // reserved1
+    bfh_bytes[7] = 0;
+    bfh_bytes[8] = 0; // reserved2
+    bfh_bytes[9] = 0;
+    
+    std.mem.writeInt(u32, bfh_bytes[10..14], 54, .little); // bfOffBits
 
     // 4. Save to File
     const filename = std.unicode.utf8ToUtf16LeStringLiteral("screenshot.bmp");
@@ -125,7 +133,7 @@ pub fn takeScreenshot() !void {
     if (@intFromPtr(hFile) == @as(usize, 0xFFFFFFFFFFFFFFFF)) return error.FileAccessDenied;
     defer _ = pCloseHandle(hFile);
 
-    _ = pWriteFile(hFile, &bfh, @sizeOf(root.api.defs.BITMAPFILEHEADER), null, null);
+    _ = pWriteFile(hFile, &bfh_bytes, 14, null, null);
     _ = pWriteFile(hFile, &bmi.bmiHeader, @sizeOf(root.api.defs.BITMAPINFOHEADER), null, null);
     _ = pWriteFile(hFile, pPixels, @as(u32, @intCast(dwBmpSize)), null, null);
 
