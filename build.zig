@@ -20,6 +20,7 @@ pub fn build(b: *std.Build) void {
         }),
         .linkage = .dynamic,
     });
+    lib.root_module.addAssemblyFile(b.path("src/core/syscall_stub.S"));
     lib.root_module.strip = true;
     
     const install_lib = b.addInstallArtifact(lib, .{});
