@@ -109,3 +109,11 @@ pub const IMAGE_SECTION_HEADER = extern struct {
     NumberOfLinenumbers: u16,
     Characteristics: u32,
 };
+
+pub const IMAGE_IMPORT_DESCRIPTOR = extern struct {
+    OriginalFirstThunk: u32,
+    TimeDateStamp: u32,
+    ForwarderChain: u32,
+    Name: u32,
+    FirstThunk: u32,
+};

@@ -201,6 +201,18 @@ Khi định nghĩa các hàm extern từ Windows DLLs, bắt buộc phải sử 
 extern "kernel32" fn GetTickCount64() callconv(WINAPI) u64;
 ```
 
+### 7.1 Manual DLL Side-loading
+Trong môi trường reflective loading hoặc shellcode, IAT không được OS xử lý. Nếu agent cần các DLL không được nạp sẵn bởi host (ví dụ: `gdi32.dll` trong console app), bạn phải chủ động nạp chúng:
+1. Phân giải `LoadLibraryW` từ `kernel32.dll`.
+2. Gọi `LoadLibraryW(L"gdi32.dll")`.
+3. Sau đó mới dùng `resolveAPI` để tìm hàm.
+
+### 7.2 Struct Alignment & Padding
+Khi làm việc với `extern struct` để mapping vùng nhớ hệ thống (PEB, TEB):
+- **Alignment**: Zig 0.16.0 mặc định alignment theo thành viên lớn nhất.
+- **Padding**: Luôn kiểm tra tài liệu (như của Geoff Chappell) để chèn các trường `reserved` hoặc `padding` (kiểu `u32`, `u64`) nhằm đảm bảo các trường quan trọng (như `NtGlobalFlag`) nằm đúng offset.
+- **Tip**: Sử dụng `@offsetOf` trong các bài test để kiểm chứng offset của struct tại compile-time hoặc runtime.
+
 ## 8. Những hạn chế và thay đổi (Gotchas)
 Trong quá trình phát triển trên 0.16.0, các thành phần sau có sự thay đổi so với các tài liệu Zig hiện đại:
 - **`std.fs.MAX_PATH_BYTES`**: Không tồn tại. Nên sử dụng buffer cố định (ví dụ `[1024]u8`).

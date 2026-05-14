@@ -35,9 +35,15 @@ pub inline fn findSyscallGadget(func_addr: [*]const u8) ?usize {
 extern fn DoSyscall(ssn: u16, gadget: usize, arg_count: usize, args_ptr: [*]const usize) usize;
 
 pub inline fn callSyscall(comptime dll_hash: u32, comptime func_hash: u32, args: anytype) usize {
-    const addr = resolver.resolveAPI(dll_hash, func_hash) orelse return 0xC0000001;
+    const addr = resolver.resolveAPI(dll_hash, func_hash) orelse {
+        // We can't use dbg here easily because it might cause recursion or other issues if dbg uses syscalls
+        // But for debugging, let's try.
+        return 0xC0000001;
+    };
     const ssn = HalosGate(@ptrCast(addr)) orelse return 0xC0000002;
     const gadget_addr = findSyscallGadget(@ptrCast(addr)) orelse return 0xC0000003;
+
+    // dbg("Syscall: SSN=0x{X}, Gadget=0x{X}", .{ssn, gadget_addr});
 
     const ArgType = @TypeOf(args);
     const arg_count = std.meta.fields(ArgType).len;
@@ -48,9 +54,11 @@ pub inline fn callSyscall(comptime dll_hash: u32, comptime func_hash: u32, args:
             const val = @field(args, field.name);
             syscall_args[i] = switch (@typeInfo(@TypeOf(val))) {
                 .pointer, .optional => @intFromPtr(val),
-                .int => @as(usize, @intCast(val)),
+                .int, .comptime_int => @as(usize, @intCast(val)),
                 .@"enum" => @as(usize, @intCast(@intFromEnum(val))),
-                else => @compileError("Unsupported argument type"),
+                .bool => if (val) 1 else 0,
+                .error_set => @as(usize, @intCast(@intFromError(val))),
+                else => |t| @compileError("Unsupported argument type: " ++ @tagName(t)),
             };
         }
     }
@@ -59,11 +67,10 @@ pub inline fn callSyscall(comptime dll_hash: u32, comptime func_hash: u32, args:
 }
 
 pub fn NtQuerySystemInformation(system_info_class: u32, system_info: ?*anyopaque, system_info_len: u32, return_len: ?*u32) usize {
-    return callSyscall(hashes.H_NTDLL, comptime resolver.additiveHash("NtQuerySystemInformation"), .{ system_info_class, system_info, system_info_len, return_len });
+    return callSyscall(hashes.H_NTDLL, comptime hashes.additiveHash("NtQuerySystemInformation"), .{ system_info_class, system_info, system_info_len, return_len });
 }
 
 pub fn NtUserGetAsyncKeyState(vKey: i32) usize {
-    return callSyscall(hashes.H_WIN32U, comptime resolver.additiveHash("NtUserGetAsyncKeyState"), .{ vKey });
+    return callSyscall(hashes.H_WIN32U, comptime hashes.additiveHash("NtUserGetAsyncKeyState"), .{ vKey });
 }
-me resolver.additiveHash("NtUserGetAsyncKeyState"), .{ vKey });
-}
+

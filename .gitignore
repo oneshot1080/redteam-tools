@@ -6,5 +6,12 @@
 .zig-cache/*
 
 GEMINI.md
+CLAUDE.md
+TODO.md
 
 *.tmp
+*.bmp
+
+/zig-out/*
+
+/skills/*

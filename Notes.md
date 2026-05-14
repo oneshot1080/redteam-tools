@@ -41,6 +41,7 @@ Tài liệu này tập trung vào các vấn đề kỹ thuật phát sinh và p
 
 ### Cấu trúc dữ liệu (Memory Layout)
 - **Kinh nghiệm:** Luôn sử dụng `extern struct` khi định nghĩa các cấu trúc hệ thống (PEB, Ldr, Image Headers). Zig struct thông thường không đảm bảo thứ tự và padding của các field, dẫn đến sai lệch địa chỉ khi tương tác với dữ liệu từ Kernel.
+- **PEB Alignment (x64):** Cần cực kỳ cẩn thận với alignment 8-byte. Ví dụ: `NtGlobalFlag` nằm tại offset `0xBC`. Nếu struct không được padding chính xác (ví dụ: thiếu `u32` padding sau các pointer), field này sẽ bị lệch, dẫn đến việc `is_debugged()` trả về kết quả sai (false-positive) và kích hoạt `decoy_protocol`.
 
 ### Xử lý Optional Pointers
 - **Vấn đề:** Lỗi biên dịch liên quan đến kiểu dữ liệu `?*anyopaque`.
@@ -53,7 +54,16 @@ Tài liệu này tập trung vào các vấn đề kỹ thuật phát sinh và p
 
 ---
 
-## 5. Quy trình xác minh (Verification Checklist)
+## 5. Dependency Management & Side-loading
+
+### GDI32 và các DLL đồ họa
+- **Hiện tượng:** Resolver không tìm thấy các hàm GDI (như `BitBlt`, `CreateCompatibleDC`) mặc dù hash đúng.
+- **Nguyên nhân:** Các tiến trình tối giản (như PowerShell hoặc headless services) thường không nạp sẵn `gdi32.dll`. Do agent được nạp theo kiểu reflective (Manual Map), nó không tự động kích hoạt IAT loading cho các DLL phụ thuộc.
+- **Giải pháp:** Chủ động gọi `LoadLibraryW` (thông qua obfuscated string/hash) cho `gdi32.dll` ngay khi khởi tạo agent để đảm bảo resolver có thể tìm thấy export table.
+
+---
+
+## 6. Quy trình xác minh (Verification Checklist)
 Mọi bản cập nhật loader cần được kiểm tra qua các bước:
 1.  **IAT Verification:** Sử dụng `dumpbin /imports` để xác nhận không có các hàm nhạy cảm nạp sẵn.
 2.  **String Analysis:** Sử dụng `strings.exe` để xác nhận không có plaintext nhạy cảm.

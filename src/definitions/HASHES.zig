@@ -36,6 +36,7 @@ pub const H_WIN32U = additiveHashCI16(std.unicode.utf8ToUtf16LeStringLiteral("wi
 pub const H_ADVAPI32 = additiveHashCI16(std.unicode.utf8ToUtf16LeStringLiteral("advapi32.dll"));
 pub const H_GDI32 = additiveHashCI16(std.unicode.utf8ToUtf16LeStringLiteral("gdi32.dll"));
 pub const H_BCRYPT = additiveHashCI16(std.unicode.utf8ToUtf16LeStringLiteral("bcrypt.dll"));
+pub const H_WINHTTP = additiveHashCI16(std.unicode.utf8ToUtf16LeStringLiteral("winhttp.dll"));
 
 // ===================================================================
 // Kernel32 Function Hashes
@@ -48,15 +49,27 @@ pub const H_HEAPCREATE = additiveHash("HeapCreate");
 pub const H_HEAPALLOC = additiveHash("HeapAlloc");
 pub const H_HEAPDESTROY = additiveHash("HeapDestroy");
 pub const H_CLOSEHANDLE = additiveHash("CloseHandle");
+pub const H_OPENPROCESS = additiveHash("OpenProcess");
+pub const H_GETMODULEHANDLEW = additiveHash("GetModuleHandleW");
+pub const H_GETPROCADDRESS = additiveHash("GetProcAddress");
+pub const H_LOADLIBRARYW = additiveHash("LoadLibraryW");
+pub const H_SLEEP = additiveHash("Sleep");
+pub const H_GETTICKCOUNT64 = additiveHash("GetTickCount64");
+pub const H_CREATEFILEW = additiveHash("CreateFileW");
+pub const H_WRITEFILE = additiveHash("WriteFile");
 pub const H_GETCOMMANDLINEW = additiveHash("GetCommandLineW");
 pub const H_COMMANDLINETOARGVW = additiveHash("CommandLineToArgvW");
 pub const H_LOCALFREE = additiveHash("LocalFree");
 pub const H_GETSYSTEMINFO = additiveHash("GetSystemInfo");
 pub const H_GLOBALMEMORYSTATUSEX = additiveHash("GlobalMemoryStatusEx");
 pub const H_GETDISKFREESPACEEXW = additiveHash("GetDiskFreeSpaceExW");
-pub const H_GETTICKCOUNT64 = additiveHash("GetTickCount64");
-pub const H_SLEEP = additiveHash("Sleep");
-pub const H_LOADLIBRARYW = additiveHash("LoadLibraryW");
+pub const H_SETFILEPOINTER = additiveHash("SetFilePointer");
+pub const H_GETVERSION = additiveHash("GetVersion");
+pub const H_CREATEPROCESSW = additiveHash("CreateProcessW");
+
+// ===================================================================
+// User32 Function Hashes
+// ===================================================================
 pub const H_REGISTERCLASSW = additiveHash("RegisterClassW");
 pub const H_CREATEWINDOWEXW = additiveHash("CreateWindowExW");
 pub const H_SETTIMER = additiveHash("SetTimer");
@@ -66,24 +79,34 @@ pub const H_DISPATCHMESSAGEW = additiveHash("DispatchMessageW");
 pub const H_DEFWINDOWPROCW = additiveHash("DefWindowProcW");
 pub const H_POSTQUITMESSAGE = additiveHash("PostQuitMessage");
 pub const H_DESTROYWINDOW = additiveHash("DestroyWindow");
-pub const H_GETVERSION = additiveHash("GetVersion");
 pub const H_GETSYSTEMMETRICS = additiveHash("GetSystemMetrics");
 pub const H_GETDESKTOPWINDOW = additiveHash("GetDesktopWindow");
-pub const H_REGOPENKEYEXW = additiveHash("RegOpenKeyExW");
-pub const H_REGCLOSEKEY = additiveHash("RegCloseKey");
-pub const H_GETSTOCKOBJECT = additiveHash("GetStockObject");
-pub const H_CREATEFILEW = additiveHash("CreateFileW");
-pub const H_WRITEFILE = additiveHash("WriteFile");
-pub const H_SETFILEPOINTER = additiveHash("SetFilePointer");
+pub const H_POSTTHREADMESSAGEW = additiveHash("PostThreadMessageW");
+pub const H_ENUMCHILDWINDOWS = additiveHash("EnumChildWindows");
+pub const H_ENUMWINDOWS = additiveHash("EnumWindows");
+pub const H_GETWINDOWTHREADPROCESSID = additiveHash("GetWindowThreadProcessId");
 
 // ===================================================================
 // Ntdll Function Hashes
 // ===================================================================
 pub const H_NTALLOCATEVIRTUALMEMORY = additiveHash("NtAllocateVirtualMemory");
+pub const H_NTFREEVIRTUALMEMORY = additiveHash("NtFreeVirtualMemory");
+pub const H_NTCLOSE = additiveHash("NtClose");
 pub const H_NTCREATETHREADEX = additiveHash("NtCreateThreadEx");
 pub const H_NTQUERYINFORMATIONPROCESS = additiveHash("NtQueryInformationProcess");
 pub const H_NTDELAYEXECUTION = additiveHash("NtDelayExecution");
 pub const H_NTPROTECTVIRTUALMEMORY = additiveHash("NtProtectVirtualMemory");
+pub const H_NTWRITEVIRTUALMEMORY = additiveHash("NtWriteVirtualMemory");
+pub const H_NTOPENPROCESS = additiveHash("NtOpenProcess");
+pub const H_NTOPENTHREAD = additiveHash("NtOpenThread");
+pub const H_NTSUSPENDTHREAD = additiveHash("NtSuspendThread");
+pub const H_NTRESUMETHREAD = additiveHash("NtResumeThread");
+pub const H_NTGETCONTEXTTHREAD = additiveHash("NtGetContextThread");
+pub const H_NTSETCONTEXTTHREAD = additiveHash("NtSetContextThread");
+pub const H_NTQUERYVIRTUALMEMORY = additiveHash("NtQueryVirtualMemory");
+pub const H_NTREADVIRTUALMEMORY = additiveHash("NtReadVirtualMemory");
+pub const H_NTQUERYSYSTEMINFORMATION = additiveHash("NtQuerySystemInformation");
+pub const H_NTTERMINATEPROCESS = additiveHash("NtTerminateProcess");
 
 // ===================================================================
 // Win32U Function Hashes
@@ -103,15 +126,8 @@ pub const H_BCRYPTCLOSEALGORITHMPROVIDER = additiveHash("BCryptCloseAlgorithmPro
 pub const H_BCRYPTDESTROYKEY = additiveHash("BCryptDestroyKey");
 
 // ===================================================================
-// Additional Function Hashes
-// ===================================================================
-pub const H_RTLUSERTHREADSTART = additiveHash("RtlUserThreadStart");
-pub const H_BASETHREADINITTHUNK = additiveHash("BaseThreadInitThunk");
-
-// ===================================================================
 // WinHttp Function Hashes
 // ===================================================================
-pub const H_WINHTTP = additiveHashCI16(std.unicode.utf8ToUtf16LeStringLiteral("winhttp.dll"));
 pub const H_WINHTTPOPEN = additiveHash("WinHttpOpen");
 pub const H_WINHTTPCONNECT = additiveHash("WinHttpConnect");
 pub const H_WINHTTPOPENREQUEST = additiveHash("WinHttpOpenRequest");
@@ -120,3 +136,26 @@ pub const H_WINHTTPRECEIVERESPONSE = additiveHash("WinHttpReceiveResponse");
 pub const H_WINHTTPQUERYDATAAVAILABLE = additiveHash("WinHttpQueryDataAvailable");
 pub const H_WINHTTPREADDATA = additiveHash("WinHttpReadData");
 pub const H_WINHTTPCLOSEHANDLE = additiveHash("WinHttpCloseHandle");
+
+// ===================================================================
+// Advapi32 Function Hashes
+// ===================================================================
+pub const H_REGOPENKEYEXW = additiveHash("RegOpenKeyExW");
+pub const H_REGCLOSEKEY = additiveHash("RegCloseKey");
+
+// ===================================================================
+// Gdi32 Function Hashes
+// ===================================================================
+pub const H_GETSTOCKOBJECT = additiveHash("GetStockObject");
+pub const H_BITBLT = additiveHash("BitBlt");
+pub const H_CREATECOMPATIBLEDC = additiveHash("CreateCompatibleDC");
+pub const H_CREATECOMPATIBLEBITMAP = additiveHash("CreateCompatibleBitmap");
+pub const H_SELECTOBJECT = additiveHash("SelectObject");
+pub const H_DELETEOBJECT = additiveHash("DeleteObject");
+pub const H_DELETEDC = additiveHash("DeleteDC");
+
+// ===================================================================
+// Additional System Hashes
+// ===================================================================
+pub const H_RTLUSERTHREADSTART = additiveHash("RtlUserThreadStart");
+pub const H_BASETHREADINITTHUNK = additiveHash("BaseThreadInitThunk");

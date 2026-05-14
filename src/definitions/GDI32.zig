@@ -51,8 +51,9 @@ pub const BITMAPINFO = extern struct {
 // ===================================================================
 // GDI Function Types
 // ===================================================================
-pub const GET_DC = *const fn (?common.windows.HWND) callconv(WINAPI) ?HDC;
-pub const RELEASE_DC = *const fn (?common.windows.HWND, HDC) callconv(WINAPI) i32;
+pub const GET_STOCK = *const fn (i32) callconv(WINAPI) ?common.HANDLE;
+pub const GET_DC = *const fn (?common.HWND) callconv(WINAPI) ?HDC;
+pub const RELEASE_DC = *const fn (?common.HWND, HDC) callconv(WINAPI) i32;
 pub const CREATE_COMPATIBLE_DC = *const fn (?HDC) callconv(WINAPI) ?HDC;
 pub const CREATE_COMPATIBLE_BITMAP = *const fn (HDC, i32, i32) callconv(WINAPI) ?HBITMAP;
 pub const SELECT_OBJECT = *const fn (HDC, HGDIOBJ) callconv(WINAPI) ?HGDIOBJ;

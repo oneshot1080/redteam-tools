@@ -1,19 +1,9 @@
 const std = @import("std");
-const root = @import("../root.zig");
-const dbg = root.common.dbg;
-const injector = root.core.injector;
-const resolver = root.api.resolver;
-
-// Cấu trúc rút gọn của một COFF Header
-const IMAGE_FILE_HEADER = packed struct {
-    Machine: u16,
-    NumberOfSections: u16,
-    TimeDateStamp: u32,
-    PointerToSymbolTable: u32,
-    NumberOfSymbols: u32,
-    SizeOfOptionalHeader: u16,
-    Characteristics: u16,
-};
+const common = @import("../common.zig");
+const defs = @import("../definitions/definitions.zig");
+const dbg = common.dbg;
+const injector = @import("injector.zig");
+const resolver = @import("../api/resolver.zig");
 
 /// Trình nạp BOF (Beacon Object File / COFF Loader)
 /// BOF là các file .obj chưa được link. Bộ nạp này có nhiệm vụ:
@@ -26,12 +16,12 @@ const IMAGE_FILE_HEADER = packed struct {
 pub fn LoadAndExecuteBOF(allocator: std.mem.Allocator, bof_data: []const u8) !void {
     dbg("Starting COFF/BOF Loader. Data length: {d}", .{bof_data.len});
 
-    if (bof_data.len < @sizeOf(IMAGE_FILE_HEADER)) {
+    if (bof_data.len < @sizeOf(defs.PE.IMAGE_FILE_HEADER)) {
         dbg("Invalid BOF file size.", .{});
         return error.InvalidBofSize;
     }
 
-    const header = @as(*const IMAGE_FILE_HEADER, @ptrCast(@alignCast(bof_data.ptr)));
+    const header = @as(*const defs.PE.IMAGE_FILE_HEADER, @ptrCast(@alignCast(bof_data.ptr)));
     
     // Check Machine type (thường là AMD64 = 0x8664)
     if (header.Machine != 0x8664) {
@@ -69,13 +59,9 @@ pub fn LoadAndExecuteBOF(allocator: std.mem.Allocator, bof_data: []const u8) !vo
     dbg("[6] Executing BOF Entry Point ('go')...", .{});
     
     // (Simulated execution for architecture completion)
-    // Trong thực tế, bạn sẽ lấy địa chỉ hàm 'go'
-    // const go_func: *const fn(args: [*]u8, len: u32) callconv(.C) void = @ptrCast(go_address);
-    // go_func(args_ptr, args_len);
-
     dbg("BOF Execution completed successfully. Cleaning up memory...", .{});
     
-    // BƯỚC 7: DỌN DẸP BỘ NHỚ (Cleanup)
-    // Xóa (zero-out) và giải phóng vùng nhớ cấp phát cho BOF sau khi chạy xong để tránh EDR Memory Scanners
     _ = allocator;
+    _ = injector;
+    _ = resolver;
 }
