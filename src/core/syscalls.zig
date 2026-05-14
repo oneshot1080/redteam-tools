@@ -51,17 +51,18 @@ pub inline fn callSyscall(comptime dll_hash: u32, comptime func_hash: u32, args:
     const result = struct {
         fn do_syscall(s: u16, g: usize, a: [12]usize) usize {
             _ = g;
+            const ssn_32: u32 = @as(u32, s);
             return asm volatile (
                 \\mov %[ssn], %%eax
                 \\mov %%rcx, %%r10
                 \\syscall
                 : [ret] "={rax}" (-> usize)
-                : [ssn] "r" (s),
+                : [ssn] "r" (ssn_32),
                   [arg1] "{rcx}" (a[0]),
                   [arg2] "{rdx}" (a[1]),
                   [arg3] "{r8}" (a[2]),
                   [arg4] "{r9}" (a[3])
-                : "rcx", "r11", "r10"
+                : .{ .rcx = true, .r11 = true, .r10 = true }
             );
         }
     }.do_syscall(ssn, gadget_addr, syscall_args);
