@@ -1,8 +1,8 @@
 const std = @import("std");
-const common = @import("../common.zig");
-const hashes = @import("../definitions/HASHES.zig");
-const PEB = @import("../definitions/PEB.zig");
-const PE = @import("../definitions/PE.zig");
+const common = @import("common.zig");
+const hashes = @import("definitions/HASHES.zig");
+const PEB = @import("definitions/PEB.zig");
+const PE = @import("definitions/PE.zig");
 const dbg = common.dbg;
 
 pub inline fn getPEB() *const PEB.PEB {
@@ -51,7 +51,7 @@ pub fn resolveAPI(dll_hash: u32, func_hash: u32) ?*anyopaque {
                     if (func_rva >= export_dir_rva and func_rva < export_dir_rva + export_dir_size) {
                         const forwarder_str = std.mem.span(@as([*:0]const u8, @ptrFromInt(base + func_rva)));
                         dbg("Resolving forwarder: {s}", .{forwarder_str});
-                        
+
                         var dot_idx: usize = 0;
                         while (dot_idx < forwarder_str.len and forwarder_str[dot_idx] != '.') : (dot_idx += 1) {}
                         if (dot_idx >= forwarder_str.len) return null;
@@ -78,8 +78,8 @@ pub fn resolveAPI(dll_hash: u32, func_hash: u32) ?*anyopaque {
 
                         // Hash for Function (case-sensitive)
                         const new_func_h = hashes.additiveHash(func_part);
-                        
-                        dbg("Recursing to resolve forwarder: {s} in 0x{X}", .{func_part, new_dll_h});
+
+                        dbg("Recursing to resolve forwarder: {s} in 0x{X}", .{ func_part, new_dll_h });
                         const resolved = resolveAPI(new_dll_h, new_func_h);
                         if (resolved) |r| return r;
                         dbg("Failed to resolve forwarder: {s}", .{forwarder_str});
@@ -94,4 +94,3 @@ pub fn resolveAPI(dll_hash: u32, func_hash: u32) ?*anyopaque {
     }
     return null;
 }
-

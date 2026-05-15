@@ -11,6 +11,29 @@ const PEB = @import("PEB.zig");
 const PROCESS = @import("PROCESS.zig");
 
 // ===================================================================
+// System Structures
+// ===================================================================
+pub const OBJECT_ATTRIBUTES = extern struct {
+    Length: u32,
+    RootDirectory: ?*anyopaque,
+    ObjectName: ?*anyopaque,
+    Attributes: u32,
+    SecurityDescriptor: ?*anyopaque,
+    SecurityQualityOfService: ?*anyopaque,
+};
+
+pub const MEMORY_BASIC_INFORMATION = extern struct {
+    BaseAddress: ?*anyopaque,
+    AllocationBase: ?*anyopaque,
+    AllocationProtect: u32,
+    PartitionId: u16,
+    RegionSize: usize,
+    State: u32,
+    Protect: u32,
+    Type: u32,
+};
+
+// ===================================================================
 // Syscall Function Prototypes
 // ===================================================================
 pub const NT_QIP = *const fn (common.HANDLE, u32, *anyopaque, u32, ?*u32) callconv(WINAPI) i32;

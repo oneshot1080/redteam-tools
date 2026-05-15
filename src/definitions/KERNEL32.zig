@@ -51,6 +51,8 @@ pub const SET_FILE_PTR = *const fn (common.HANDLE, i32, ?*i32, u32) callconv(WIN
 pub const OPEN_PROCESS = *const fn (u32, i32, u32) callconv(WINAPI) ?common.HANDLE;
 pub const CREATE_PROCESS = *const fn (?[*:0]const u16, ?[*:0]u16, ?*anyopaque, ?*anyopaque, bool, u32, ?*anyopaque, ?[*:0]const u16, *PROCESS.STARTUPINFOW, *PROCESS.PROCESS_INFORMATION) callconv(WINAPI) i32;
 pub const GET_MODULE_HANDLE = *const fn (?[*:0]const u16) callconv(WINAPI) ?common.HANDLE;
+pub const GET_VERSION = *const fn () callconv(WINAPI) u32;
+pub const EXIT_PROCESS = *const fn (u32) callconv(WINAPI) noreturn;
 
 // ===================================================================
 // Import Dependencies for Structures

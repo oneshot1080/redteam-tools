@@ -3,7 +3,7 @@ pub const common = @import("common.zig");
 pub const definitions = @import("definitions/definitions.zig");
 
 pub const api = struct {
-    pub const resolver = @import("api/resolver.zig");
+    pub const resolver = @import("resolver.zig");
 };
 
 pub const core = struct {

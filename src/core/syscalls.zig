@@ -1,6 +1,6 @@
 const std = @import("std");
 const common = @import("../common.zig");
-const resolver = @import("../api/resolver.zig");
+const resolver = @import("../resolver.zig");
 const hashes = @import("../definitions/HASHES.zig");
 const dbg = common.dbg;
 
@@ -71,6 +71,5 @@ pub fn NtQuerySystemInformation(system_info_class: u32, system_info: ?*anyopaque
 }
 
 pub fn NtUserGetAsyncKeyState(vKey: i32) usize {
-    return callSyscall(hashes.H_WIN32U, comptime hashes.additiveHash("NtUserGetAsyncKeyState"), .{ vKey });
+    return callSyscall(hashes.H_WIN32U, comptime hashes.additiveHash("NtUserGetAsyncKeyState"), .{vKey});
 }
-

