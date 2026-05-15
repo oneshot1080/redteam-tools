@@ -40,3 +40,16 @@ pub const UWOP_SPARE_CODE = 7;
 pub const UWOP_SAVE_XMM128 = 8;
 pub const UWOP_SAVE_XMM128_FAR = 9;
 pub const UWOP_PUSH_MACHFRAME = 10;
+
+// Additional unwind operations for stack spoofing
+pub const UWOP_SAVE_NONVOL_BIG = UWOP_SAVE_NONVOL_FAR;
+pub const UWOP_SAVE_XMM128BIG = UWOP_SAVE_XMM128_FAR;
+
+// Helper functions for unwind operations
+pub inline fn getUnwindOp(unwind_code: u8) u8 {
+    return unwind_code >> 4;
+}
+
+pub inline fn getOpInfo(unwind_code: u8) u8 {
+    return unwind_code & 0xF;
+}

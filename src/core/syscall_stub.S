@@ -67,3 +67,45 @@ DoSyscall:
     pop rbx
     pop rbp
     ret
+
+.global SpoofCallInternal
+SpoofCallInternal:
+    // RCX = target
+    // RDX = arg1
+    // R8  = arg2
+    // R9  = arg3
+    // [RSP+0x28] = arg4
+    // [RSP+0x30] = gadget
+    // [RSP+0x38] = cleanup
+    
+    push rbp
+    mov rbp, rsp
+    
+    // [rbp+0x00] = old rbp
+    // [rbp+0x08] = ret addr
+    // [rbp+0x30] = 5th arg (arg4)
+    // [rbp+0x38] = 6th arg (gadget)
+    // [rbp+0x40] = 7th arg (cleanup)
+
+    mov rax, rcx             // rax = target
+    mov rcx, rdx             // rcx = arg1
+    mov rdx, r8              // rdx = arg2
+    mov r8, r9               // r8  = arg3
+    mov r9, qword ptr [rbp + 0x30] // r9  = arg4
+    
+    // Prepare spoofed frame
+    lea r10, [rip + 1f]      // real ret
+    push r10
+    
+    mov r11, qword ptr [rbp + 0x40] // cleanup
+    sub rsp, r11                   // shadow space
+    
+    mov r10, qword ptr [rbp + 0x38] // gadget
+    push r10                        // fake ret
+    
+    jmp rax
+
+1:
+    mov rsp, rbp
+    pop rbp
+    ret

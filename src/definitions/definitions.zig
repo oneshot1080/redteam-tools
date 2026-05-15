@@ -14,6 +14,7 @@ pub const GDI32 = @import("GDI32.zig");
 pub const WINHTTP = @import("WINHTTP.zig");
 pub const SHELL32 = @import("SHELL32.zig");
 pub const ADVAPI32 = @import("ADVAPI32.zig");
+pub const BCRYPT = @import("BCRYPT.zig");
 
 // ===================================================================
 // Re-export utility modules
@@ -41,7 +42,6 @@ pub const RUNTIME_FUNCTION = @import("UNWIND.zig").RUNTIME_FUNCTION;
 pub const UNWIND_INFO = @import("UNWIND.zig").UNWIND_INFO;
 pub const CONTEXT = @import("THREAD.zig").CONTEXT;
 
-
 // Re-export commonly used constants
 pub const MEM_COMMIT = @import("KERNEL32.zig").MEM_COMMIT;
 pub const MEM_RESERVE = @import("KERNEL32.zig").MEM_RESERVE;
@@ -55,18 +55,3 @@ pub const SystemProcessInformation = @import("PROCESS.zig").SystemProcessInforma
 pub const SRCCOPY = @import("CONSTANTS.zig").SRCCOPY;
 pub const BI_RGB = @import("CONSTANTS.zig").BI_RGB;
 pub const DIB_RGB_COLORS = @import("CONSTANTS.zig").DIB_RGB_COLORS;
-
-// For BCrypt
-pub const BCRYPT_OBJECT_LENGTH = std.unicode.utf8ToUtf16LeStringLiteral("ObjectLength");
-pub const BCRYPT_BLOCK_LENGTH = std.unicode.utf8ToUtf16LeStringLiteral("BlockLength");
-pub const BCRYPT_CHAINING_MODE = std.unicode.utf8ToUtf16LeStringLiteral("ChainingMode");
-pub const BCRYPT_CHAIN_MODE_CBC = std.unicode.utf8ToUtf16LeStringLiteral("ChainingModeCBC");
-pub const BCRYPT_AES_ALGORITHM = std.unicode.utf8ToUtf16LeStringLiteral("AES");
-pub const BCRYPT_OPEN_ALG = *const fn (?*?*anyopaque, [*:0]const u16, ?[*:0]const u16, u32) callconv(common.WINAPI) i32;
-pub const BCRYPT_SET_PROP = *const fn (?*anyopaque, [*:0]const u16, [*]const u8, u32, u32) callconv(common.WINAPI) i32;
-pub const BCRYPT_GET_PROP = *const fn (?*anyopaque, [*:0]const u16, [*]u8, u32, *u32, u32) callconv(common.WINAPI) i32;
-pub const BCRYPT_GEN_KEY = *const fn (?*anyopaque, ?*?*anyopaque, ?[*]u8, u32, [*]const u8, u32, u32) callconv(common.WINAPI) i32;
-pub const BCRYPT_ENCRYPT = *const fn (?*anyopaque, [*]const u8, u32, ?*anyopaque, ?[*]u8, u32, ?[*]u8, u32, *u32, u32) callconv(common.WINAPI) i32;
-pub const BCRYPT_DECRYPT = *const fn (?*anyopaque, [*]const u8, u32, ?*anyopaque, ?[*]u8, u32, ?[*]u8, u32, *u32, u32) callconv(common.WINAPI) i32;
-pub const BCRYPT_CLOSE_ALG = *const fn (?*anyopaque, u32) callconv(common.WINAPI) i32;
-pub const BCRYPT_DESTROY_KEY = *const fn (?*anyopaque) callconv(common.WINAPI) i32;

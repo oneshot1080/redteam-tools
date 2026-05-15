@@ -3,7 +3,7 @@ const common = @import("../common.zig");
 const defs = @import("../definitions/definitions.zig");
 const dbg = common.dbg;
 const injector = @import("injector.zig");
-const resolver = @import("../api/resolver.zig");
+const resolver = @import("../resolver.zig");
 
 /// Trình nạp BOF (Beacon Object File / COFF Loader)
 /// BOF là các file .obj chưa được link. Bộ nạp này có nhiệm vụ:
@@ -22,25 +22,25 @@ pub fn LoadAndExecuteBOF(allocator: std.mem.Allocator, bof_data: []const u8) !vo
     }
 
     const header = @as(*const defs.PE.IMAGE_FILE_HEADER, @ptrCast(@alignCast(bof_data.ptr)));
-    
+
     // Check Machine type (thường là AMD64 = 0x8664)
     if (header.Machine != 0x8664) {
         dbg("Unsupported Machine Architecture: 0x{X}", .{header.Machine});
         return error.UnsupportedArchitecture;
     }
 
-    dbg("COFF Header valid. Sections: {d}, Symbols: {d}", .{header.NumberOfSections, header.NumberOfSymbols});
+    dbg("COFF Header valid. Sections: {d}, Symbols: {d}", .{ header.NumberOfSections, header.NumberOfSymbols });
 
     // --- VỀ MẶT LÝ THUYẾT (ARCHITECTURE DRAFT) ---
-    
+
     // BƯỚC 1: TÍNH TOÁN BỘ NHỚ CẦN THIẾT
     // Duyệt qua tất cả các Section Headers để tính tổng kích thước cần cấp phát
     dbg("[1] Calculating required memory for BOF sections...", .{});
-    
+
     // BƯỚC 2: CẤP PHÁT BỘ NHỚ (Indirect Syscall)
     // Sử dụng allocateMemoryNt thay vì VirtualAlloc để tàng hình
     dbg("[2] Allocating executable memory using Indirect Syscalls...", .{});
-    
+
     // BƯỚC 3: COPY SECTIONS VÀO BỘ NHỚ
     // Copy dữ liệu thô từ file .obj vào vùng nhớ vừa cấp phát
     dbg("[3] Copying .text, .data, .rdata sections into memory...", .{});
@@ -57,10 +57,10 @@ pub fn LoadAndExecuteBOF(allocator: std.mem.Allocator, bof_data: []const u8) !vo
     // BƯỚC 6: CHUYỂN QUYỀN VÀ THỰC THI (Execution)
     // Tìm hàm có tên là "go" trong Symbol Table, ép kiểu nó thành function pointer và gọi.
     dbg("[6] Executing BOF Entry Point ('go')...", .{});
-    
+
     // (Simulated execution for architecture completion)
     dbg("BOF Execution completed successfully. Cleaning up memory...", .{});
-    
+
     _ = allocator;
     _ = injector;
     _ = resolver;
