@@ -15,38 +15,38 @@ pub const PEB_LDR_DATA = extern struct { Length: u32, Initialized: u32, SsHandle
 pub const LDR_DATA_TABLE_ENTRY = extern struct { InLoadOrderLinks: LIST_ENTRY, InMemoryOrderLinks: LIST_ENTRY, InInitializationOrderLinks: LIST_ENTRY, DllBase: ?*anyopaque, EntryPoint: ?*anyopaque, SizeOfImage: u32, FullDllName: UNICODE_STRING, BaseDllName: UNICODE_STRING, Flags: u32 };
 
 pub const PEB = extern struct {
-    InheritedAddressSpace: u8,       // 0x00
-    ReadImageFileExecOptions: u8,    // 0x01
-    BeingDebugged: u8,               // 0x02
-    BitField: u8,                    // 0x03
-    Padding0: u32,                   // 0x04
-    Mutant: ?*anyopaque,             // 0x08
-    ImageBaseAddress: ?*anyopaque,    // 0x10
-    Ldr: *PEB_LDR_DATA,              // 0x18
-    ProcessParameters: ?*anyopaque,  // 0x20
-    SubSystemData: ?*anyopaque,      // 0x28
-    ProcessHeap: ?*anyopaque,        // 0x30
-    FastPebLock: ?*anyopaque,        // 0x38
-    AtlThunkSListPtr: ?*anyopaque,   // 0x40
-    IFEOKey: ?*anyopaque,            // 0x48
-    CrossProcessFlags: u32,          // 0x50
-    Padding1: u32,                   // 0x54
+    InheritedAddressSpace: u8, // 0x00
+    ReadImageFileExecOptions: u8, // 0x01
+    BeingDebugged: u8, // 0x02
+    BitField: u8, // 0x03
+    Padding0: u32, // 0x04
+    Mutant: ?*anyopaque, // 0x08
+    ImageBaseAddress: ?*anyopaque, // 0x10
+    Ldr: *PEB_LDR_DATA, // 0x18
+    ProcessParameters: ?*anyopaque, // 0x20
+    SubSystemData: ?*anyopaque, // 0x28
+    ProcessHeap: ?*anyopaque, // 0x30
+    FastPebLock: ?*anyopaque, // 0x38
+    AtlThunkSListPtr: ?*anyopaque, // 0x40
+    IFEOKey: ?*anyopaque, // 0x48
+    CrossProcessFlags: u32, // 0x50
+    Padding1: u32, // 0x54
     KernelCallbackTable: ?*anyopaque, // 0x58
-    SystemReserved: u32,             // 0x60
-    AtlThunkSListPtr32: u32,         // 0x64
-    ApiSetMap: ?*anyopaque,          // 0x68
-    TlsExpansionCounter: u32,        // 0x70
-    Padding2: u32,                   // 0x74
-    TlsBitmap: ?*anyopaque,          // 0x78
-    TlsBitmapBits: [2]u32,           // 0x80
+    SystemReserved: u32, // 0x60
+    AtlThunkSListPtr32: u32, // 0x64
+    ApiSetMap: ?*anyopaque, // 0x68
+    TlsExpansionCounter: u32, // 0x70
+    Padding2: u32, // 0x74
+    TlsBitmap: ?*anyopaque, // 0x78
+    TlsBitmapBits: [2]u32, // 0x80
     ReadOnlySharedMemoryBase: ?*anyopaque, // 0x88
-    SharedData: ?*anyopaque,         // 0x90
+    SharedData: ?*anyopaque, // 0x90
     ReadOnlyStaticServerData: ?*anyopaque, // 0x98
-    AnsiCodePageData: ?*anyopaque,   // 0xA0
-    OemCodePageData: ?*anyopaque,    // 0xA8
+    AnsiCodePageData: ?*anyopaque, // 0xA0
+    OemCodePageData: ?*anyopaque, // 0xA8
     UnicodeCaseTableData: ?*anyopaque, // 0xB0
-    NumberOfProcessors: u32,         // 0xB8
-    NtGlobalFlag: u32,               // 0xBC
+    NumberOfProcessors: u32, // 0xB8
+    NtGlobalFlag: u32, // 0xBC
 };
 
 // ===================================================================

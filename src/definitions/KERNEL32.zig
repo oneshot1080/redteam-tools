@@ -50,9 +50,15 @@ pub const WRITE_FILE = *const fn (common.HANDLE, ?*const anyopaque, u32, ?*u32, 
 pub const SET_FILE_PTR = *const fn (common.HANDLE, i32, ?*i32, u32) callconv(WINAPI) u32;
 pub const OPEN_PROCESS = *const fn (u32, i32, u32) callconv(WINAPI) ?common.HANDLE;
 pub const CREATE_PROCESS = *const fn (?[*:0]const u16, ?[*:0]u16, ?*anyopaque, ?*anyopaque, bool, u32, ?*anyopaque, ?[*:0]const u16, *PROCESS.STARTUPINFOW, *PROCESS.PROCESS_INFORMATION) callconv(WINAPI) i32;
+pub const CREATE_PIPE = *const fn (*common.HANDLE, *common.HANDLE, ?*anyopaque, u32) callconv(WINAPI) i32;
+pub const READ_FILE = *const fn (common.HANDLE, ?*anyopaque, u32, ?*u32, ?*anyopaque) callconv(WINAPI) i32;
+pub const SET_HANDLE_INFO = *const fn (common.HANDLE, u32, u32) callconv(WINAPI) i32;
+pub const G_EXIT_CODE = *const fn (common.HANDLE, *u32) callconv(WINAPI) i32;
 pub const GET_MODULE_HANDLE = *const fn (?[*:0]const u16) callconv(WINAPI) ?common.HANDLE;
 pub const GET_VERSION = *const fn () callconv(WINAPI) u32;
 pub const EXIT_PROCESS = *const fn (u32) callconv(WINAPI) noreturn;
+pub const GET_CURRENT_PROCESS_ID = *const fn () callconv(WINAPI) u32;
+pub const GET_COMPUTER_NAME_W = *const fn ([*:0]u16, *u32) callconv(WINAPI) i32;
 
 // ===================================================================
 // Import Dependencies for Structures

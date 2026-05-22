@@ -50,10 +50,10 @@ pub fn main(init: std.process.Init) !void {
     const handle = CreateFileW(
         @ptrCast(file_path_w.ptr),
         0x80000000, // GENERIC_READ
-        1,          // FILE_SHARE_READ
+        1, // FILE_SHARE_READ
         null,
-        3,          // OPEN_EXISTING
-        128,        // FILE_ATTRIBUTE_NORMAL
+        3, // OPEN_EXISTING
+        128, // FILE_ATTRIBUTE_NORMAL
         null,
     );
 
@@ -82,7 +82,7 @@ pub fn main(init: std.process.Init) !void {
 
     var bytes_read: u32 = 0;
     if (ReadFile(handle, buffer.ptr, @as(u32, @truncate(size)), &bytes_read, null) == .FALSE) {
-        std.debug.print("Error: Could not read file (Error: {d})\n", .{ GetLastError() });
+        std.debug.print("Error: Could not read file (Error: {d})\n", .{GetLastError()});
         return;
     }
 

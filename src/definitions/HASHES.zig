@@ -47,7 +47,9 @@ pub const H_CREATETHREAD = additiveHash("CreateThread");
 pub const H_WAITFORSINGLEOBJECT = additiveHash("WaitForSingleObject");
 pub const H_HEAPCREATE = additiveHash("HeapCreate");
 pub const H_HEAPALLOC = additiveHash("HeapAlloc");
+pub const H_HEAPFREE = additiveHash("HeapFree");
 pub const H_HEAPDESTROY = additiveHash("HeapDestroy");
+pub const H_GETPROCESSHEAP = additiveHash("GetProcessHeap");
 pub const H_CLOSEHANDLE = additiveHash("CloseHandle");
 pub const H_OPENPROCESS = additiveHash("OpenProcess");
 pub const H_GETMODULEHANDLEW = additiveHash("GetModuleHandleW");
@@ -66,6 +68,12 @@ pub const H_GETDISKFREESPACEEXW = additiveHash("GetDiskFreeSpaceExW");
 pub const H_SETFILEPOINTER = additiveHash("SetFilePointer");
 pub const H_GETVERSION = additiveHash("GetVersion");
 pub const H_CREATEPROCESSW = additiveHash("CreateProcessW");
+pub const H_CREATEPIPE = additiveHash("CreatePipe");
+pub const H_READFILE = additiveHash("ReadFile");
+pub const H_SETHANDLEINFORMATION = additiveHash("SetHandleInformation");
+pub const H_GETEXITCODEPROCESS = additiveHash("GetExitCodeProcess");
+pub const H_GETCURRENTPROCESSID = additiveHash("GetCurrentProcessId");
+pub const H_GETCOMPUTERNAMEW = additiveHash("GetComputerNameW");
 
 // ===================================================================
 // User32 Function Hashes
@@ -81,6 +89,8 @@ pub const H_POSTQUITMESSAGE = additiveHash("PostQuitMessage");
 pub const H_DESTROYWINDOW = additiveHash("DestroyWindow");
 pub const H_GETSYSTEMMETRICS = additiveHash("GetSystemMetrics");
 pub const H_GETDESKTOPWINDOW = additiveHash("GetDesktopWindow");
+pub const H_GETWINDOWDC = additiveHash("GetWindowDC");
+pub const H_RELEASEDC = additiveHash("ReleaseDC");
 pub const H_POSTTHREADMESSAGEW = additiveHash("PostThreadMessageW");
 pub const H_ENUMCHILDWINDOWS = additiveHash("EnumChildWindows");
 pub const H_ENUMWINDOWS = additiveHash("EnumWindows");
@@ -153,6 +163,7 @@ pub const H_CREATECOMPATIBLEBITMAP = additiveHash("CreateCompatibleBitmap");
 pub const H_SELECTOBJECT = additiveHash("SelectObject");
 pub const H_DELETEOBJECT = additiveHash("DeleteObject");
 pub const H_DELETEDC = additiveHash("DeleteDC");
+pub const H_GETDIBITS = additiveHash("GetDIBits");
 
 // ===================================================================
 // Additional System Hashes

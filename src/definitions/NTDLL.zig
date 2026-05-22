@@ -49,7 +49,7 @@ pub const NT_CREATE_THREAD_EX = *const fn (
     usize, // StackZeroBits
     usize, // SizeOfStackCommit
     usize, // SizeOfStackReserve
-    ?*anyopaque // lpBytesBuffer
+    ?*anyopaque, // lpBytesBuffer
 ) callconv(WINAPI) i32;
 
 pub const NT_ALLOCATE_VIRTUAL_MEMORY = *const fn (
@@ -58,7 +58,7 @@ pub const NT_ALLOCATE_VIRTUAL_MEMORY = *const fn (
     usize, // ZeroBits
     ?*usize, // RegionSize
     u32, // AllocationType
-    u32 // Protect
+    u32, // Protect
 ) callconv(WINAPI) i32;
 
 pub const NT_PROTECT_VIRTUAL_MEMORY = *const fn (
@@ -66,7 +66,7 @@ pub const NT_PROTECT_VIRTUAL_MEMORY = *const fn (
     ?*?*anyopaque, // BaseAddress
     ?*usize, // RegionSize
     u32, // NewProtect
-    *u32 // OldProtect
+    *u32, // OldProtect
 ) callconv(WINAPI) i32;
 
 pub const NT_WRITE_VIRTUAL_MEMORY = *const fn (
@@ -74,7 +74,7 @@ pub const NT_WRITE_VIRTUAL_MEMORY = *const fn (
     ?*anyopaque, // BaseAddress
     ?*const anyopaque, // Buffer
     usize, // NumberOfBytesToWrite
-    ?*usize // NumberOfBytesWritten
+    ?*usize, // NumberOfBytesWritten
 ) callconv(WINAPI) i32;
 
 // ===================================================================
