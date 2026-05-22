@@ -15,7 +15,7 @@ pub const BofHeader = packed struct {
 /// Tìm kiếm BOF_MAGIC ở cuối file ảnh
 pub fn ExtractFromImage(image_data: []const u8) ?[]const u8 {
     dbg("Scanning image for steganographic payload...", .{});
-    
+
     // Đơn giản hóa: Quét ngược từ cuối file lên để tìm Magic Bytes
     // Thực tế có thể dùng LSB (Least Significant Bit) phức tạp hơn
     if (image_data.len < @sizeOf(BofHeader)) return null;
@@ -28,7 +28,7 @@ pub fn ExtractFromImage(image_data: []const u8) ?[]const u8 {
             return image_data[i..]; // Trả về từ header trở đi
         }
     }
-    
+
     dbg("No steganographic payload found.", .{});
     return null;
 }

@@ -26,6 +26,10 @@ pub const PROCESS_BASIC_INFORMATION = extern struct {
     InheritedFromUniqueProcessId: usize,
 };
 
+pub const STARTF_USESTDHANDLES: u32 = 0x00000100;
+pub const HANDLE_FLAG_INHERIT: u32 = 0x00000001;
+pub const CREATE_NO_WINDOW: u32 = 0x08000000;
+
 pub const STARTUPINFOW = extern struct {
     cb: u32,
     lpReserved: ?[*:0]u16,

@@ -18,6 +18,8 @@ pub const core = struct {
 pub const evasion = struct {
     pub const environmental = @import("evasion/environmental.zig");
     pub const behavior = @import("evasion/behavior.zig");
+    pub const iat = @import("evasion/iat.zig");
+    pub const stack_spoof = @import("evasion/stack_spoof.zig");
     // pub const anti_debug = @import("evasion/anti_debug.zig");
     // pub const sleeper = @import("evasion/sleeper.zig");
 };

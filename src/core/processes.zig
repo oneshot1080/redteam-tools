@@ -39,17 +39,17 @@ pub fn listProcesses(allocator: std.mem.Allocator) !void {
     var offset: usize = 0;
     while (true) {
         const p_info: *defs.SYSTEM_PROCESS_INFORMATION = @ptrCast(@alignCast(buffer[offset..].ptr));
-        
+
         const pid = @intFromPtr(p_info.UniqueProcessId);
-        
+
         // Trích xuất tên tiến trình (Unicode String)
         if (p_info.ImageName.Buffer) |name_ptr| {
-            // Trong thực tế, ta sẽ gửi data này về C2. 
+            // Trong thực tế, ta sẽ gửi data này về C2.
             // Ở bản PoC này, ta log ra debug console.
             const name_len = p_info.ImageName.Length / 2;
             _ = name_ptr;
             _ = name_len;
-            dbg("[PID: {d: >5}] Name: (Unicode Name)", .{ pid });
+            dbg("[PID: {d: >5}] Name: (Unicode Name)", .{pid});
         } else {
             dbg("[PID: {d: >5}] Name: [System Idle Process]", .{pid});
         }
@@ -57,7 +57,7 @@ pub fn listProcesses(allocator: std.mem.Allocator) !void {
         if (p_info.NextEntryOffset == 0) break;
         offset += p_info.NextEntryOffset;
     }
-    
+
     dbg("Process listing complete.", .{});
 }
 
@@ -75,14 +75,17 @@ pub fn findProcessIdByName(allocator: std.mem.Allocator, target_name: []const u8
             buffer_size,
             &return_length,
         );
-        if (status == 0) break;
-        if (status == 0xC0000004) {
-            allocator.free(buffer);
-            buffer_size = return_length + 0x2000;
-            buffer = try allocator.alloc(u8, buffer_size);
-            continue;
+        if (status != 0) {
+            if (status == 0xC0000004) {
+                allocator.free(buffer);
+                buffer_size = return_length + 0x2000;
+                buffer = try allocator.alloc(u8, buffer_size);
+                continue;
+            }
+            dbg("NtQuerySystemInformation failed in findProcessIdByName with status: 0x{X}", .{status});
+            return error.SyscallFailed;
         }
-        return error.SyscallFailed;
+        break;
     }
 
     var offset: usize = 0;
@@ -115,4 +118,3 @@ fn compareUtf16WithUtf8(utf16: []const u16, utf8: []const u8) bool {
     }
     return utf8_idx == utf8.len;
 }
-

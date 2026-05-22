@@ -117,3 +117,19 @@ pub const IMAGE_IMPORT_DESCRIPTOR = extern struct {
     Name: u32,
     FirstThunk: u32,
 };
+
+pub const IMAGE_THUNK_DATA64 = extern struct {
+    u1: extern union {
+        ForwarderString: u64,
+        Function: u64,
+        Ordinal: u64,
+        AddressOfData: u64,
+    },
+};
+
+pub const IMAGE_IMPORT_BY_NAME = extern struct {
+    Hint: u16,
+    Name: [1]u8, // Flexible array member
+};
+
+pub const IMAGE_ORDINAL_FLAG64: u64 = 0x8000000000000000;

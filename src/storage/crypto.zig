@@ -90,16 +90,16 @@ pub fn decryptBofPayload(allocator: std.mem.Allocator, raw_data: []const u8) ![]
     const header = @as(*const stegano.BofHeader, @ptrCast(@alignCast(raw_data.ptr)));
     if (header.magic != stegano.BOF_MAGIC) return error.InvalidMagic;
 
-    dbg("BOF Header validated. Timestamp: {d}, Size: {d}", .{header.timestamp, header.size});
+    dbg("BOF Header validated. Timestamp: {d}, Size: {d}", .{ header.timestamp, header.size });
 
     // Lấy Epoch Time làm khóa
     const epoch_key = @as(u32, @truncate(header.timestamp));
-    
+
     const expected_total_size = @sizeOf(stegano.BofHeader) + header.size;
     if (raw_data.len < expected_total_size) return error.IncompleteData;
 
-    const encrypted_payload = raw_data[@sizeOf(stegano.BofHeader) .. expected_total_size];
-    
+    const encrypted_payload = raw_data[@sizeOf(stegano.BofHeader)..expected_total_size];
+
     const decrypted = try allocator.alloc(u8, header.size);
     errdefer allocator.free(decrypted);
 
@@ -107,7 +107,7 @@ pub fn decryptBofPayload(allocator: std.mem.Allocator, raw_data: []const u8) ![]
     for (encrypted_payload, 0..) |b, i| {
         const rolling = epoch_key +% @as(u32, @intCast(i));
         const key_byte = @as(u8, @truncate(rolling));
-        
+
         // ROR 3 (Right Rotation)
         const ror = (b >> 3) | (b << 5);
         decrypted[i] = ror ^ key_byte;
@@ -116,11 +116,10 @@ pub fn decryptBofPayload(allocator: std.mem.Allocator, raw_data: []const u8) ![]
     // Kiểm tra Integrity
     const calc_checksum = calculateChecksum(decrypted);
     if (calc_checksum != header.checksum) {
-        dbg("INTEGRITY CHECK FAILED! Expected: 0x{X}, Got: 0x{X}", .{header.checksum, calc_checksum});
+        dbg("INTEGRITY CHECK FAILED! Expected: 0x{X}, Got: 0x{X}", .{ header.checksum, calc_checksum });
         return error.IntegrityCheckFailed;
     }
 
     dbg("Integrity check passed. BOF Payload decrypted successfully.", .{});
     return decrypted;
 }
-

@@ -3,7 +3,7 @@ const builtin = @import("builtin");
 pub const windows = std.os.windows;
 pub const WINAPI = std.builtin.CallingConvention.winapi;
 
-// Stealthy Type Definitions
+// Type Definitions
 pub const HANDLE = *anyopaque;
 pub const HWND = *anyopaque;
 pub const HINSTANCE = *anyopaque;
@@ -25,9 +25,34 @@ pub const HMENU = *anyopaque;
 pub const is_debug = builtin.mode == .Debug;
 
 pub fn dbg(comptime fmt: []const u8, args: anytype) void {
-    if (comptime is_debug) {
-        // Use a simple printer to avoid large std.debug.print overhead if possible,
-        // but for now, we'll keep it as the user requested "dbg" replacement.
-        std.debug.print("[*] Debug: " ++ fmt ++ "\n", args);
+    std.debug.print("[*] Debug: " ++ fmt ++ "\n", args);
+}
+
+/// Runtime string obfuscation using a simple rolling XOR (LCG-based)
+/// This helps avoid static string detection.
+pub fn obfuscateString(str: []u8, key: u8) void {
+    var k = key;
+    for (str) |*b| {
+        b.* ^= k;
+        k = k +% 0x13; // Simple LCG
     }
+}
+
+/// Helper to decrypt a string at runtime, use it, then stomp it
+pub fn withDecryptedString(comptime encrypted: []const u8, key: u8, callback: anytype) !void {
+    var buffer: [encrypted.len]u8 = undefined;
+    @memcpy(&buffer, encrypted);
+
+    // Decrypt
+    var k = key;
+    for (&buffer) |*b| {
+        b.* ^= k;
+        k = k +% 0x13;
+    }
+
+    // Use it
+    _ = callback(&buffer);
+
+    // Stomp (Zero out)
+    @memset(&buffer, 0);
 }
