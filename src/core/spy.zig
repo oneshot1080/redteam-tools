@@ -51,17 +51,17 @@ pub fn takeScreenshot() !void {
     const hKernel32 = defs.HASHES.H_KERNEL32;
 
     const pGetDesktopWindow: defs.USER32.GET_DESKTOP_WINDOW = @ptrCast(resolver.resolveAPI(hUser32, defs.HASHES.H_GETDESKTOPWINDOW) orelse { dbg("Failed to resolve GetDesktopWindow", .{}); return error.MissingAPI; });
-    const pGetWindowDC: defs.USER32.GET_WINDOW_DC = @ptrCast(resolver.resolveAPI(hUser32, defs.HASHES.additiveHash("GetWindowDC")) orelse { dbg("Failed to resolve GetWindowDC", .{}); return error.MissingAPI; });
+    const pGetWindowDC: defs.USER32.GET_WINDOW_DC = @ptrCast(resolver.resolveAPI(hUser32, defs.HASHES.H_GETWINDOWDC) orelse { dbg("Failed to resolve GetWindowDC", .{}); return error.MissingAPI; });
     const pGetSystemMetrics: defs.USER32.GET_SYSTEM_METRICS = @ptrCast(resolver.resolveAPI(hUser32, defs.HASHES.H_GETSYSTEMMETRICS) orelse { dbg("Failed to resolve GetSystemMetrics", .{}); return error.MissingAPI; });
-    const pReleaseDC: defs.USER32.RELEASE_DC = @ptrCast(resolver.resolveAPI(hUser32, defs.HASHES.additiveHash("ReleaseDC")) orelse { dbg("Failed to resolve ReleaseDC", .{}); return error.MissingAPI; });
+    const pReleaseDC: defs.USER32.RELEASE_DC = @ptrCast(resolver.resolveAPI(hUser32, defs.HASHES.H_RELEASEDC) orelse { dbg("Failed to resolve ReleaseDC", .{}); return error.MissingAPI; });
 
-    const pCreateCompatibleDC: defs.GDI32.CREATE_COMPATIBLE_DC = @ptrCast(resolver.resolveAPI(hGdi32, defs.HASHES.additiveHash("CreateCompatibleDC")) orelse { dbg("Failed to resolve CreateCompatibleDC", .{}); return error.MissingAPI; });
-    const pCreateCompatibleBitmap: defs.GDI32.CREATE_COMPATIBLE_BITMAP = @ptrCast(resolver.resolveAPI(hGdi32, defs.HASHES.additiveHash("CreateCompatibleBitmap")) orelse { dbg("Failed to resolve CreateCompatibleBitmap", .{}); return error.MissingAPI; });
-    const pSelectObject: defs.GDI32.SELECT_OBJECT = @ptrCast(resolver.resolveAPI(hGdi32, defs.HASHES.additiveHash("SelectObject")) orelse { dbg("Failed to resolve SelectObject", .{}); return error.MissingAPI; });
-    const pBitBlt: defs.GDI32.BIT_BLT = @ptrCast(resolver.resolveAPI(hGdi32, defs.HASHES.additiveHash("BitBlt")) orelse { dbg("Failed to resolve BitBlt", .{}); return error.MissingAPI; });
-    const pGetDIBits: defs.GDI32.GET_DIBITS = @ptrCast(resolver.resolveAPI(hGdi32, defs.HASHES.additiveHash("GetDIBits")) orelse { dbg("Failed to resolve GetDIBits", .{}); return error.MissingAPI; });
-    const pDeleteDC: defs.GDI32.DELETE_DC = @ptrCast(resolver.resolveAPI(hGdi32, defs.HASHES.additiveHash("DeleteDC")) orelse { dbg("Failed to resolve DeleteDC", .{}); return error.MissingAPI; });
-    const pDeleteObject: defs.GDI32.DELETE_OBJECT = @ptrCast(resolver.resolveAPI(hGdi32, defs.HASHES.additiveHash("DeleteObject")) orelse { dbg("Failed to resolve DeleteObject", .{}); return error.MissingAPI; });
+    const pCreateCompatibleDC: defs.GDI32.CREATE_COMPATIBLE_DC = @ptrCast(resolver.resolveAPI(hGdi32, defs.HASHES.H_CREATECOMPATIBLEDC) orelse { dbg("Failed to resolve CreateCompatibleDC", .{}); return error.MissingAPI; });
+    const pCreateCompatibleBitmap: defs.GDI32.CREATE_COMPATIBLE_BITMAP = @ptrCast(resolver.resolveAPI(hGdi32, defs.HASHES.H_CREATECOMPATIBLEBITMAP) orelse { dbg("Failed to resolve CreateCompatibleBitmap", .{}); return error.MissingAPI; });
+    const pSelectObject: defs.GDI32.SELECT_OBJECT = @ptrCast(resolver.resolveAPI(hGdi32, defs.HASHES.H_SELECTOBJECT) orelse { dbg("Failed to resolve SelectObject", .{}); return error.MissingAPI; });
+    const pBitBlt: defs.GDI32.BIT_BLT = @ptrCast(resolver.resolveAPI(hGdi32, defs.HASHES.H_BITBLT) orelse { dbg("Failed to resolve BitBlt", .{}); return error.MissingAPI; });
+    const pGetDIBits: defs.GDI32.GET_DIBITS = @ptrCast(resolver.resolveAPI(hGdi32, defs.HASHES.H_GETDIBITS) orelse { dbg("Failed to resolve GetDIBits", .{}); return error.MissingAPI; });
+    const pDeleteDC: defs.GDI32.DELETE_DC = @ptrCast(resolver.resolveAPI(hGdi32, defs.HASHES.H_DELETEDC) orelse { dbg("Failed to resolve DeleteDC", .{}); return error.MissingAPI; });
+    const pDeleteObject: defs.GDI32.DELETE_OBJECT = @ptrCast(resolver.resolveAPI(hGdi32, defs.HASHES.H_DELETEOBJECT) orelse { dbg("Failed to resolve DeleteObject", .{}); return error.MissingAPI; });
 
     const pCreateFileW: defs.KERNEL32.CREATE_FILE = @ptrCast(resolver.resolveAPI(hKernel32, defs.HASHES.H_CREATEFILEW) orelse { dbg("Failed to resolve CreateFileW", .{}); return error.MissingAPI; });
     const pWriteFile: defs.KERNEL32.WRITE_FILE = @ptrCast(resolver.resolveAPI(hKernel32, defs.HASHES.H_WRITEFILE) orelse { dbg("Failed to resolve WriteFile", .{}); return error.MissingAPI; });
@@ -128,9 +128,13 @@ pub fn takeScreenshot() !void {
     if (@intFromPtr(hFile) == @as(usize, 0xFFFFFFFFFFFFFFFF)) return error.FileAccessDenied;
     defer _ = pCloseHandle(hFile);
 
-    _ = pWriteFile(hFile, &bfh_bytes, 14, null, null);
-    _ = pWriteFile(hFile, &bmi.bmiHeader, @sizeOf(defs.GDI32.BITMAPINFOHEADER), null, null);
-    _ = pWriteFile(hFile, pPixels, @as(u32, @intCast(dwBmpSize)), null, null);
+    // Validate file size before writing
+    const total_size: u32 = 14 + @sizeOf(defs.GDI32.BITMAPINFOHEADER) + @as(u32, @intCast(dwBmpSize));
+    if (total_size > 10 * 1024 * 1024) return error.FileSizeExceeded; // Max 10MB screenshot
+
+    if (pWriteFile(hFile, &bfh_bytes, 14, null, null) == 0) return error.FileWriteFailed;
+    if (pWriteFile(hFile, &bmi.bmiHeader, @sizeOf(defs.GDI32.BITMAPINFOHEADER), null, null) == 0) return error.FileWriteFailed;
+    if (pWriteFile(hFile, pPixels, @as(u32, @intCast(dwBmpSize)), null, null) == 0) return error.FileWriteFailed;
 
     dbg("Screen Capture saved to screenshot.bmp", .{});
 }

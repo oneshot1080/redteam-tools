@@ -74,6 +74,9 @@ pub const H_SETHANDLEINFORMATION = additiveHash("SetHandleInformation");
 pub const H_GETEXITCODEPROCESS = additiveHash("GetExitCodeProcess");
 pub const H_GETCURRENTPROCESSID = additiveHash("GetCurrentProcessId");
 pub const H_GETCOMPUTERNAMEW = additiveHash("GetComputerNameW");
+pub const H_EXITPROCESS = additiveHash("ExitProcess");
+pub const H_GETFILESIZE = additiveHash("GetFileSize");
+pub const H_DELETEFILEW = additiveHash("DeleteFileW");
 
 // ===================================================================
 // User32 Function Hashes
@@ -89,8 +92,6 @@ pub const H_POSTQUITMESSAGE = additiveHash("PostQuitMessage");
 pub const H_DESTROYWINDOW = additiveHash("DestroyWindow");
 pub const H_GETSYSTEMMETRICS = additiveHash("GetSystemMetrics");
 pub const H_GETDESKTOPWINDOW = additiveHash("GetDesktopWindow");
-pub const H_GETWINDOWDC = additiveHash("GetWindowDC");
-pub const H_RELEASEDC = additiveHash("ReleaseDC");
 pub const H_POSTTHREADMESSAGEW = additiveHash("PostThreadMessageW");
 pub const H_ENUMCHILDWINDOWS = additiveHash("EnumChildWindows");
 pub const H_ENUMWINDOWS = additiveHash("EnumWindows");
@@ -146,6 +147,7 @@ pub const H_WINHTTPRECEIVERESPONSE = additiveHash("WinHttpReceiveResponse");
 pub const H_WINHTTPQUERYDATAAVAILABLE = additiveHash("WinHttpQueryDataAvailable");
 pub const H_WINHTTPREADDATA = additiveHash("WinHttpReadData");
 pub const H_WINHTTPCLOSEHANDLE = additiveHash("WinHttpCloseHandle");
+pub const H_WINHTTPSETOPTION = additiveHash("WinHttpSetOption");
 
 // ===================================================================
 // Advapi32 Function Hashes
@@ -164,6 +166,8 @@ pub const H_SELECTOBJECT = additiveHash("SelectObject");
 pub const H_DELETEOBJECT = additiveHash("DeleteObject");
 pub const H_DELETEDC = additiveHash("DeleteDC");
 pub const H_GETDIBITS = additiveHash("GetDIBits");
+pub const H_GETWINDOWDC = additiveHash("GetWindowDC");
+pub const H_RELEASEDC = additiveHash("ReleaseDC");
 
 // ===================================================================
 // Additional System Hashes

@@ -5,6 +5,19 @@ const PEB = @import("definitions/PEB.zig");
 const PE = @import("definitions/PE.zig");
 const dbg = common.dbg;
 
+// ===================================================================
+// API Cache Structure
+// ===================================================================
+const CACHE_SIZE = 128;
+const CacheEntry = struct {
+    dll_hash: u32,
+    func_hash: u32,
+    address: *anyopaque,
+};
+
+var api_cache: [CACHE_SIZE]CacheEntry = undefined;
+var api_cache_count: usize = 0;
+
 pub inline fn getPEB() *const PEB.PEB {
     return asm volatile ("mov %%gs:0x60, %[peb]"
         : [peb] "=r" (-> *const PEB.PEB),
@@ -26,6 +39,16 @@ pub fn resolveModule(dll_hash: u32) ?*anyopaque {
 }
 
 pub fn resolveAPI(dll_hash: u32, func_hash: u32) ?*anyopaque {
+    // 1. Check Cache
+    var i: usize = 0;
+    while (i < api_cache_count) : (i += 1) {
+        const entry = api_cache[i];
+        if (entry.dll_hash == dll_hash and entry.func_hash == func_hash) {
+            return entry.address;
+        }
+    }
+
+    // 2. Manual Resolution
     const peb = getPEB();
     var current = peb.Ldr.InLoadOrderModuleList.Flink;
     while (@intFromPtr(current) != @intFromPtr(&peb.Ldr.InLoadOrderModuleList)) : (current = current.Flink) {
@@ -43,14 +66,13 @@ pub fn resolveAPI(dll_hash: u32, func_hash: u32) ?*anyopaque {
             const name_rvas = @as([*]const u32, @ptrFromInt(base + export_dir.AddressOfNames));
             const func_rvas = @as([*]const u32, @ptrFromInt(base + export_dir.AddressOfFunctions));
             const ordinals = @as([*]const u16, @ptrFromInt(base + export_dir.AddressOfNameOrdinals));
-            for (0..export_dir.NumberOfNames) |i| {
-                const func_name = std.mem.span(@as([*:0]const u8, @ptrFromInt(base + name_rvas[i])));
+            for (0..export_dir.NumberOfNames) |j| {
+                const func_name = std.mem.span(@as([*:0]const u8, @ptrFromInt(base + name_rvas[j])));
                 if (hashes.additiveHash(func_name) == func_hash) {
-                    const func_rva = func_rvas[ordinals[i]];
+                    const func_rva = func_rvas[ordinals[j]];
                     // Check if it's a forwarded export
                     if (func_rva >= export_dir_rva and func_rva < export_dir_rva + export_dir_size) {
                         const forwarder_str = std.mem.span(@as([*:0]const u8, @ptrFromInt(base + func_rva)));
-                        dbg("Resolving forwarder: {s}", .{forwarder_str});
 
                         var dot_idx: usize = 0;
                         while (dot_idx < forwarder_str.len and forwarder_str[dot_idx] != '.') : (dot_idx += 1) {}
@@ -67,7 +89,6 @@ pub fn resolveAPI(dll_hash: u32, func_hash: u32) ?*anyopaque {
                             new_dll_h = new_dll_h *% 0x1003F;
                             new_dll_h ^= new_dll_h >> 11;
                         }
-                        // Only add .dll if it's not already there (some forwarders might have it)
                         if (!std.mem.endsWith(u8, dll_part, ".dll") and !std.mem.endsWith(u8, dll_part, ".DLL")) {
                             for (".dll") |b| {
                                 new_dll_h = new_dll_h +% @as(u32, b);
@@ -76,18 +97,24 @@ pub fn resolveAPI(dll_hash: u32, func_hash: u32) ?*anyopaque {
                             }
                         }
 
-                        // Hash for Function (case-sensitive)
                         const new_func_h = hashes.additiveHash(func_part);
-
-                        dbg("Recursing to resolve forwarder: {s} in 0x{X}", .{ func_part, new_dll_h });
                         const resolved = resolveAPI(new_dll_h, new_func_h);
                         if (resolved) |r| return r;
-                        dbg("Failed to resolve forwarder: {s}", .{forwarder_str});
                         return null;
                     }
-                    const addr = base + func_rva;
-                    // dbg("Resolved API: {s} -> 0x{X}", .{func_name, addr});
-                    return @ptrFromInt(addr);
+                    const addr = @as(*anyopaque, @ptrFromInt(base + func_rva));
+                    
+                    // 3. Update Cache
+                    if (api_cache_count < CACHE_SIZE) {
+                        api_cache[api_cache_count] = .{
+                            .dll_hash = dll_hash,
+                            .func_hash = func_hash,
+                            .address = addr,
+                        };
+                        api_cache_count += 1;
+                    }
+                    
+                    return addr;
                 }
             }
         }

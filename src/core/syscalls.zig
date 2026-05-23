@@ -93,7 +93,7 @@ pub inline fn callSyscall(comptime dll_hash: u32, comptime func_hash: u32, args:
         };
     }
 
-    dbg("Syscall: Hash=0x{X}, SSN={d}, Gadget=0x{X}, Addr=0x{X}", .{ func_hash, ssn, gadget_addr, @intFromPtr(addr) });
+    // dbg("Syscall: Hash=0x{X}, SSN={d}, Gadget=0x{X}, Addr=0x{X}", .{ func_hash, ssn, gadget_addr, @intFromPtr(addr) });
 
     const ArgType = @TypeOf(args);
     const arg_count = std.meta.fields(ArgType).len;
