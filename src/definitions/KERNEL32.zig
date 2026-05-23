@@ -59,6 +59,8 @@ pub const GET_VERSION = *const fn () callconv(WINAPI) u32;
 pub const EXIT_PROCESS = *const fn (u32) callconv(WINAPI) noreturn;
 pub const GET_CURRENT_PROCESS_ID = *const fn () callconv(WINAPI) u32;
 pub const GET_COMPUTER_NAME_W = *const fn ([*:0]u16, *u32) callconv(WINAPI) i32;
+pub const GET_FILE_SIZE = *const fn (common.HANDLE, ?*u32) callconv(WINAPI) u32;
+pub const DELETE_FILEW = *const fn ([*:0]const u16) callconv(WINAPI) i32;
 
 // ===================================================================
 // Import Dependencies for Structures

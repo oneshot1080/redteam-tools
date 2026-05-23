@@ -21,7 +21,7 @@ pub fn sleep_with_jitter(ms: u32, jitter_percent: u8) void {
     const jitter = if (jitter_percent > 0) get_random_u32() % (ms * jitter_percent / 100) else 0;
     const final_ms = ms + jitter;
 
-    dbg("Sleeping for {d} ms (Jitter: {d} ms)", .{ final_ms, jitter });
+    // dbg("Sleeping for {d} ms (Jitter: {d} ms)", .{ final_ms, jitter });
 
     // NtDelayExecution expects a 64-bit LARGE_INTEGER in 100ns intervals (negative for relative)
     var interval = @as(i64, @intCast(final_ms)) * -10000;

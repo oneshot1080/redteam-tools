@@ -1,0 +1,22 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(zig build *)",
+      "Bash(zig test *)",
+      "Bash(zig build-exe *)",
+      "Bash(./test_constants.exe)",
+      "Bash(git add *)",
+      "Bash(git commit -m ' *)",
+      "Bash(zig fmt *)",
+      "Bash(git commit *)",
+      "Bash(zig version *)",
+      "Bash(rtk ls *)",
+      "Bash(rtk find *)",
+      "Bash(rtk read *)",
+      "Bash(rtk grep *)",
+      "Bash(rtk git *)",
+      "Bash(zig test-lib *)",
+      "Bash(zig ast-check *)"
+    ]
+  }
+}
