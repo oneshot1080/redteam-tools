@@ -20,3 +20,17 @@ pub const RESUME_STATE = extern struct {
 
 pub const CHUNK_SIZE = 512 * 1024; // 512KB
 pub const EXFIL_THRESHOLD = 5 * 1024 * 1024; // 5MB
+
+pub fn saveState(io: anytype, state: RESUME_STATE) !void {
+    const cwd = std.Io.Dir.cwd();
+    // Using simple approach from ZIG.md 4.1
+    try cwd.writeFile(io, .{
+        .sub_path = "sess_049283.tmp",
+        .data = std.mem.asBytes(&state),
+    });
+}
+
+pub fn deleteState(io: anytype) void {
+    const cwd = std.Io.Dir.cwd();
+    cwd.deleteFile(io, "sess_049283.tmp") catch {};
+}
