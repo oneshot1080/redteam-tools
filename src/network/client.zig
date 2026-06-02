@@ -162,7 +162,7 @@ pub fn FetchTask(allocator: std.mem.Allocator) !?[]tasking.TaskPacket {
     }
     defer if (b64_data.len > 0) allocator.free(b64_data);
 
-    // 2. Manual JSON Construction
+    // 2. Standard JSON Construction Manually
     const req_json = try std.fmt.allocPrint(allocator, "{{\"task\":\"gettask\",\"data\":\"{s}\"}}", .{b64_data});
     defer allocator.free(req_json);
 
@@ -170,6 +170,7 @@ pub fn FetchTask(allocator: std.mem.Allocator) !?[]tasking.TaskPacket {
     if (havoc.task_output_buffer.items.len > 0) {
         havoc.task_output_buffer.clearAndFree(std.heap.page_allocator);
     }
+
 
     var final_packet = std.ArrayList(u8).empty;
     defer final_packet.deinit(allocator);

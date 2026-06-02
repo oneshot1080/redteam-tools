@@ -65,36 +65,11 @@ pub fn registerAgent(allocator: std.mem.Allocator) !bool {
 
     dbg("Hostname: {s}", .{hostname});
 
-    const RegisterData = struct {
-        AgentID: []const u8,
-        Hostname: []const u8,
-        Username: []const u8,
-        Domain: []const u8 = "",
-        InternalIP: []const u8,
-        @"Process Path": []const u8 = "C:\\Windows\\System32\\cmd.exe",
-        @"Process ID": []const u8,
-        @"Process Parent ID": []const u8 = "0",
-        @"Process Arch": []const u8 = "x64",
-        @"Process Elevated": u32 = 0,
-        @"OS Build": []const u8 = "NOT IMPLEMENTED YET",
-        Sleep: u32 = 1,
-        @"Process Name": []const u8 = "cmd.exe",
-        @"OS Version": []const u8 = "10.0.1.0.19045",
-    };
-
-    const reg_data = RegisterData{
-        .AgentID = registered_agent_id_str[0..],
-        .Hostname = hostname,
-        .Username = "ADMIN",
-        .InternalIP = "192.168.1.50",
-        .@"Process ID" = pid_str,
-    };
-
-    // Use transient allocator for local JSON buffers
-    var data_buf: [2048]u8 = undefined;
-    var data_w = std.Io.Writer.fixed(&data_buf);
-    try std.json.Stringify.value(reg_data, .{}, &data_w);
-    const data_json = data_w.buffered();
+    // 3. Construct JSON Manually for maximum control in 0.16.0
+    const data_json = try std.fmt.allocPrint(allocator,
+        \\{{"AgentID":"{s}","Hostname":"{s}","Username":"ADMIN","Domain":"","InternalIP":"192.168.1.50","Process Path":"C:\\Windows\\System32\\cmd.exe","Process ID":"{s}","Process Parent ID":"0","Process Arch":"x64","Process Elevated":0,"OS Build":"NOT IMPLEMENTED YET","Sleep":1,"Process Name":"cmd.exe","OS Version":"10.0.1.0.19045"}}
+    , .{ registered_agent_id_str[0..], hostname, pid_str });
+    defer allocator.free(data_json);
 
     const encoder = std.base64.standard.Encoder;
     const b64_len = encoder.calcSize(data_json.len);
@@ -102,15 +77,8 @@ pub fn registerAgent(allocator: std.mem.Allocator) !bool {
     defer allocator.free(b64_buf);
     const b64_data = encoder.encode(b64_buf, data_json);
 
-    const HavocRequest = struct {
-        task: []const u8,
-        data: []const u8,
-    };
-
-    var req_buf: [4096]u8 = undefined;
-    var req_w = std.Io.Writer.fixed(&req_buf);
-    try std.json.Stringify.value(HavocRequest{ .task = "register", .data = b64_data }, .{}, &req_w);
-    const req_json = req_w.buffered();
+    const req_json = try std.fmt.allocPrint(allocator, "{{\"task\":\"register\",\"data\":\"{s}\"}}", .{b64_data});
+    defer allocator.free(req_json);
 
     var final_packet = std.ArrayList(u8).empty;
     defer final_packet.deinit(allocator);
