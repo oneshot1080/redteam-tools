@@ -14,6 +14,7 @@ pub const CHUNK_HEADER = extern struct {
     data_size: u32,
     checksum: u32,
     nonce: [12]u8,
+    padding: [4]u8 = [_]u8{0} ** 4, // Explicit padding to reach 40 bytes and satisfy alignment
 };
 
 pub const RESUME_STATE = extern struct {
