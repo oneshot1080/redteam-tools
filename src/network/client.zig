@@ -112,7 +112,7 @@ pub fn sendStealthRequest(allocator: std.mem.Allocator, packet: []const u8) ![]u
     defer _ = pClose(hConnect);
 
     // Randomly select a stealth endpoint
-    var prng = std.rand.DefaultPrng.init(getTickCount64());
+    var prng = std.Random.DefaultPrng.init(getTickCount64());
     const rand = prng.random();
     const endpoint = STEALTH_ENDPOINTS[rand.uintAtMost(usize, STEALTH_ENDPOINTS.len - 1)];
 
