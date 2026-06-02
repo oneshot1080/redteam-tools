@@ -25,7 +25,9 @@ pub const HMENU = *anyopaque;
 pub const is_debug = builtin.mode == .Debug;
 
 pub fn dbg(comptime fmt: []const u8, args: anytype) void {
-    std.debug.print("[*] Debug: " ++ fmt ++ "\n", args);
+    if (comptime is_debug) {
+        std.debug.print("[*] Debug: " ++ fmt ++ "\n", args);
+    }
 }
 
 /// Runtime string obfuscation using a simple rolling XOR (LCG-based)

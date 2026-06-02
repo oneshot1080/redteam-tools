@@ -31,9 +31,12 @@ pub fn panic(msg: []const u8, error_return_trace: ?*std.builtin.StackTrace, ret_
 
 var agent_module_base: usize = 0;
 
+//@file:critical
+
 // ===================================================================
 // DLL Entry Point
 // ===================================================================
+//@critical
 export fn DllMain(hinst: windows.HANDLE, reason: u32, reserved: ?*anyopaque) callconv(common.WINAPI) i32 {
     _ = reserved;
     if (reason == 1) { // DLL_PROCESS_ATTACH
@@ -45,6 +48,9 @@ export fn DllMain(hinst: windows.HANDLE, reason: u32, reserved: ?*anyopaque) cal
 // ===================================================================
 // Main Export: Hàm này sẽ được gọi bởi host process
 // ===================================================================
+//@critical
+//@stage: 4
+//@note: Main operational logic of the agent
 export fn OpenProject() void {
     dbg("Agent OpenProject called.", .{});
     if (agent_module_base == 0) {

@@ -1,0 +1,1 @@
+const f2 = @import("file2.zig");

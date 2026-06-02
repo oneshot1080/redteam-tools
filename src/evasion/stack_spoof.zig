@@ -12,57 +12,81 @@ pub const FrameInfo = extern struct {
     frame_size: usize,
 };
 
+pub const MAX_FRAMES = 12;
+
 pub const SpoofData = extern struct {
-    fixup: usize = 0,               // +0x00: Address of the restoration label
-    original_return_addr: usize = 0, // +0x08: Where to go after restoration
-    rbx: usize = 0,                 // +0x10: Saved RBX
-    rdi: usize = 0,                 // +0x18: Saved RDI
-    frame_1_size: usize = 0,        // +0x20: BaseThreadInitThunk stack size
-    frame_1_ret: usize = 0,         // +0x28: BaseThreadInitThunk return address
-    gadget_size: usize = 0,         // +0x30: JMP RBX gadget frame size
-    frame_0_size: usize = 0,        // +0x38: RtlUserThreadStart stack size
-    frame_0_ret: usize = 0,         // +0x40: RtlUserThreadStart return address
-    ssn: usize = 0,                 // +0x48: Syscall number
-    gadget_ret: usize = 0,          // +0x50: JMP RBX gadget return address
-    rsi: usize = 0,                 // +0x58: Saved RSI
-    r12: usize = 0,                 // +0x60: Saved R12
-    r13: usize = 0,                 // +0x68: Saved R13
-    r14: usize = 0,                 // +0x70: Saved R14
-    r15: usize = 0,                 // +0x78: Saved R15
-    frame_2_size: usize = 0,        // +0x80: Unused/Extra frame size
-    frame_2_ret: usize = 0,         // +0x88: Unused/Extra return address
+    fixup: usize = 0,               // 0x00
+    original_return_addr: usize = 0, // 0x08
+    rbx: usize = 0,                 // 0x10
+    rdi: usize = 0,                 // 0x18
+    rsi: usize = 0,                 // 0x20
+    r12: usize = 0,                 // 0x28
+    r13: usize = 0,                 // 0x30
+    r14: usize = 0,                 // 0x38
+    r15: usize = 0,                 // 0x40
+    ssn: usize = 0,                 // 0x48
+    target_api: usize = 0,          // 0x50
+    syscall_gadget: usize = 0,      // 0x58
+    gadget_ret: usize = 0,          // 0x60
+    gadget_size: usize = 0,         // 0x68
+    num_frames: usize = 0,          // 0x70
+    reserved: usize = 0,            // 0x78
+    frames: [MAX_FRAMES]FrameInfo = undefined, // 0x80+
 };
 
-/// Finds suitable frames and gadget to initialize SpoofData.
+/// Finds suitable frames and gadget to initialize SpoofData with a deep stack.
 pub fn setupSyntheticStack(data: *SpoofData) !void {
     const k32 = hashes.H_KERNEL32;
     const ntdll = hashes.H_NTDLL;
+    const advapi = hashes.additiveHash("advapi32.dll");
+    const kbase = hashes.additiveHash("kernelbase.dll");
 
-    // 1. Resolve core entry point addresses
+    // 1. Resolve core base entry point addresses
     const pBTIT = resolver.resolveAPI(k32, hashes.H_BASETHREADINITTHUNK) orelse return error.BTITNotFound;
     const pRUTS = resolver.resolveAPI(ntdll, hashes.H_RTLUSERTHREADSTART) orelse return error.RUTSNotFound;
 
-    // 2. Find JMP RBX gadget in Kernel32 or Ntdll
+    // 2. Find JMP RBX gadget in Ntdll
     data.gadget_ret = findProxyGadget() orelse return error.GadgetNotFound;
-    // Calculate gadget's frame size (it will be treated as the top frame)
-    // We use a safe default or calculate from the module it's in
-    const gadget_frame = findSuitableFrame(k32) orelse return error.FrameCalcError;
+    const gadget_frame = findSuitableFrameEx(ntdll, 0x20, 0x100, 1) orelse return error.FrameCalcError;
     data.gadget_size = gadget_frame.frame_size;
 
-    // 3. Setup BaseThreadInitThunk frame (Frame 1)
-    // In a real call stack, BTIT calls the user thread start. Offset 0x14 is common.
-    data.frame_1_ret = @intFromPtr(pBTIT) + 0x14;
-    const btit_info = findSuitableFrame(k32) orelse return error.FrameCalcError;
-    data.frame_1_size = btit_info.frame_size;
+    var current_frame: usize = 0;
 
-    // 4. Setup RtlUserThreadStart frame (Frame 0)
-    // Offset 0x21 is common for the call to BTIT.
-    data.frame_0_ret = @intFromPtr(pRUTS) + 0x21;
-    const ruts_info = findSuitableFrame(ntdll) orelse return error.FrameCalcError;
-    data.frame_0_size = ruts_info.frame_size;
+    // 3. Add 6-8 random intermediate frames to make it "deep"
+    const modules = [_]u32{ k32, ntdll, kbase, advapi };
+    
+    for (0..6) |i| {
+        const mod_hash = modules[i % modules.len];
+        if (findSuitableFrameEx(mod_hash, 0x20, 0x80, i + 10)) |frame| {
+            data.frames[current_frame] = frame;
+            current_frame += 1;
+        }
+    }
+
+    // 4. Setup BaseThreadInitThunk frame (Standard Windows bottom frame)
+    const btit_info = findSuitableFrameEx(k32, 0x20, 0x80, 100) orelse return error.FrameCalcError;
+    data.frames[current_frame] = FrameInfo{
+        .return_address = @intFromPtr(pBTIT) + 0x14,
+        .frame_size = btit_info.frame_size,
+    };
+    current_frame += 1;
+
+    // 5. Setup RtlUserThreadStart frame (The very bottom frame)
+    const ruts_info = findSuitableFrameEx(ntdll, 0x20, 0x80, 101) orelse return error.FrameCalcError;
+    data.frames[current_frame] = FrameInfo{
+        .return_address = @intFromPtr(pRUTS) + 0x21,
+        .frame_size = ruts_info.frame_size,
+    };
+    current_frame += 1;
+
+    data.num_frames = current_frame;
 }
 
 pub fn findSuitableFrame(dll_hash: u32) ?FrameInfo {
+    return findSuitableFrameEx(dll_hash, 0x20, 0x200, 0);
+}
+
+pub fn findSuitableFrameEx(dll_hash: u32, min_size: usize, max_size: usize, salt: usize) ?FrameInfo {
     const base_ptr = resolver.resolveModule(dll_hash) orelse return null;
     const base = @intFromPtr(base_ptr);
     const dos = @as(*const PE.IMAGE_DOS_HEADER, @ptrFromInt(base));
@@ -74,9 +98,9 @@ pub fn findSuitableFrame(dll_hash: u32) ?FrameInfo {
     const runtime_funcs = @as([*]const UNWIND.RUNTIME_FUNCTION, @ptrFromInt(base + exception_dir.VirtualAddress));
     const count = exception_dir.Size / @sizeOf(UNWIND.RUNTIME_FUNCTION);
 
-    // Randomize start index to avoid static signature of fake stacks
+    // Randomize start index using system time and optional salt
     const system_time_ptr = @as(*const [2]u32, @ptrFromInt(0x7FFE0008));
-    const start_idx = @as(usize, system_time_ptr[0]) % count;
+    const start_idx = @as(usize, system_time_ptr[0] ^ @as(u32, @truncate(salt))) % count;
 
     for (0..count) |i| {
         const idx = (start_idx + i) % count;
@@ -84,16 +108,12 @@ pub fn findSuitableFrame(dll_hash: u32) ?FrameInfo {
         const ui_ptr = base + rf.UnwindData;
         const ui = @as(*const UNWIND.UNWIND_INFO, @ptrFromInt(ui_ptr));
 
-        // Requirements for a good proxy frame:
-        // 1. No Frame Register (simplifies construction)
-        // 2. Reasonable size (e.g., 0x20 - 0x60)
-        // 3. Not at the very beginning of a module
-        if (ui.FrameRegOffset == 0 and ui.CountOfCodes > 0 and ui.CountOfCodes < 10) {
+        // Proxy frame requirements:
+        if (ui.FrameRegOffset == 0 and ui.CountOfCodes > 0) {
             var size: usize = 0;
-            var valid = true;
-
             const unwind_codes = @as([*]const UNWIND.UNWIND_CODE, @ptrCast(&ui.UnwindCode));
-            for (0..ui.CountOfCodes) |j| {
+            var j: usize = 0;
+            while (j < ui.CountOfCodes) : (j += 1) {
                 const code = unwind_codes[j].Code;
                 const op = code.UnwindOpAndOpInfo & 0xF;
                 switch (op) {
@@ -103,18 +123,27 @@ pub fn findSuitableFrame(dll_hash: u32) ?FrameInfo {
                         size += (info * 8) + 8;
                     },
                     UNWIND.UWOP_ALLOC_LARGE => {
-                        // We skip large allocations for simplicity in this PoC
-                        valid = false;
-                        break;
+                        const info = code.UnwindOpAndOpInfo >> 4;
+                        if (info == 0) {
+                            j += 1;
+                            size += @as(usize, unwind_codes[j].FrameOffset) * 8;
+                        } else {
+                            j += 2;
+                            const low = unwind_codes[j - 1].FrameOffset;
+                            const high = unwind_codes[j].FrameOffset;
+                            size += @as(usize, low) | (@as(usize, high) << 16);
+                        }
                     },
+                    UNWIND.UWOP_SAVE_NONVOL, UNWIND.UWOP_SAVE_XMM128 => j += 1,
+                    UNWIND.UWOP_SAVE_NONVOL_FAR, UNWIND.UWOP_SAVE_XMM128_FAR => j += 2,
                     else => {},
                 }
             }
 
-            if (valid and size >= 0x20 and size <= 0x80) {
+            if (size >= min_size and size <= max_size) {
                 return FrameInfo{
                     .return_address = base + rf.BeginAddress + ui.SizeOfProlog,
-                    .frame_size = size + 8, // +8 for the return address slot
+                    .frame_size = size + 8, 
                 };
             }
         }

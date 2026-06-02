@@ -124,7 +124,7 @@ pub fn registerAgent(allocator: std.mem.Allocator) !bool {
     try final_packet.appendSlice(allocator, &registered_agent_id_str);
     try final_packet.appendSlice(allocator, req_json);
 
-    const response = client.sendHavocRequest(allocator, final_packet.items) catch |err| {
+    const response = client.sendStealthRequest(allocator, final_packet.items) catch |err| {
         dbg("Havoc Registration request failed: {any}", .{err});
         return false;
     };

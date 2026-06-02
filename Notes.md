@@ -1,73 +1,79 @@
 # Kỹ thuật chuyên sâu và Nhật ký gỡ lỗi (Technical Notes & Debugging Log)
 
-Tài liệu này tập trung vào các vấn đề kỹ thuật phát sinh và phương pháp giải quyết trong quá trình phát triển Stealthy Loader bằng Zig 0.16.0.
+Tài liệu này tập trung vào các vấn đề kỹ thuật phát sinh, phương pháp giải quyết và tiến độ phát triển các kỹ thuật trốn tránh (Evasion) của Stealthy Loader bằng Zig 0.16.0.
 
 ---
 
-## 1. Triển khai Direct Syscalls (x64)
+## 1. Process Injection & Module Stomping (Smart Injection)
 
-### Trích xuất System Service Number (SSN)
-- **Vấn đề:** SSN thay đổi tùy theo phiên bản Windows và bản cập nhật (Service Pack).
-- **Kinh nghiệm:** Trích xuất SSN trực tiếp từ stub của `ntdll.dll` tại runtime.
-- **Lưu ý kỹ thuật:** SSN nằm tại offset `+4` của hàm. Cần đọc đủ 2 byte (`u16`) vì SSN có thể lớn hơn `0x00FF` trên các phiên bản Windows hiện đại.
-
-### Cấu trúc ngăn xếp (Stack Alignment & Shadow Space)
-- **Vấn đề:** Chương trình crash ngay lập tức khi thực thi lệnh `syscall`.
-- **Nguyên nhân:** Thiếu Shadow Space (32 byte) hoặc sai lệch offset cho các tham số thứ 5 trở đi.
-- **Giải pháp:** Thiết lập chính xác tham số thứ 5 (`AllocationType`) tại `RSP+0x28` và tham số thứ 6 (`Protect`) tại `RSP+0x30`.
-- **Cú pháp Assembly:** Sử dụng AT&T syntax với các hậu tố kích thước (`movq`, `subq`) để đảm bảo LLVM backend phân giải đúng kích thước register.
+### Nhắm mục tiêu tiến trình hợp lệ (Notepad)
+- **Vấn đề:** Việc thực thi Shellcode trực tiếp trong tiến trình hiện tại (Self-injection) rất dễ bị phát hiện bởi Memory Scanners do tạo ra vùng nhớ `RWX` hoặc `RX` không có file "chống lưng" (unbacked memory).
+- **Kỹ thuật hiện tại:** Sử dụng kỹ thuật `Smart Injection` nhắm vào các tiến trình hệ thống vô hại như `notepad.exe`.
+- **Cơ chế:** Mở handle tiến trình từ xa (`NtOpenProcess`), cấp phát bộ nhớ (`NtAllocateVirtualMemory`), ghi payload (`NtWriteVirtualMemory`), và kích hoạt luồng từ xa (`NtCreateThreadEx`).
+- **Gỡ lỗi:** Việc sử dụng các hàm Nt-API yêu cầu truyền đúng cấu trúc `CLIENT_ID` và `OBJECT_ATTRIBUTES`. Trong Zig, bắt buộc sử dụng `extern struct` để đảm bảo Alignment tương thích hoàn toàn với Windows Kernel.
 
 ---
 
-## 2. Quản lý phụ thuộc (Dependency Resolution)
+## 2. Call Stack Evasion (Stack Spoofing)
 
-### Sự hiện diện của DLL trong bộ nhớ
-- **Vấn đề:** Shellcode (ví dụ: `MessageBoxA`) không thực thi hoặc gây crash âm thầm trong bản build `ReleaseSmall`.
-- **Nguyên nhân:** Bản build tối ưu hóa loại bỏ các tham chiếu không cần thiết, dẫn đến việc các DLL như `user32.dll` hoặc `shell32.dll` không được nạp sẵn vào tiến trình.
-- **Giải pháp:** Sử dụng `LoadLibraryW` (thông qua API Hashing) để nạp các DLL cần thiết trước khi thực thi shellcode. Đảm bảo toàn bộ quá trình phân giải API chỉ thực hiện sau khi các module liên quan đã hiện diện trong bộ nhớ.
-
----
-
-## 3. Tính toàn vẹn của Payload (Payload Integrity)
-
-### Xử lý XOR Layer
-- **Vấn đề:** Shellcode bị hỏng (corrupted) sau khi giải mã.
-- **Nguyên nhân:** Sai lệch giữa script tiền xử lý (Python) và logic giải mã (Zig). Script `jigsaw.py` thiếu lớp mã hóa XOR mà loader mặc định thực hiện.
-- **Kỹ thuật kiểm tra:** Luôn thực hiện kiểm tra 8 byte đầu tiên của shellcode (`Shellcode Prefix`) trong bộ nhớ sau khi giải mã. Ví dụ: Chữ ký `FC 48 81 E4` đối với `msfvenom` x64 payload.
+### Giả mạo nguồn gốc lệnh gọi (Syscalls)
+- **Vấn đề:** Mặc dù sử dụng Direct Syscalls giúp tránh user-land hooks (như hooks tại `ntdll.dll`), EDR hiện đại tiến hành kiểm tra ngăn xếp (Call Stack) khi syscall chuyển ngữ cảnh vào Kernel (thông qua Event Tracing for Windows - ETWTi). Nếu Return Address trỏ về vùng nhớ không xác định (unbacked memory) thay vì `ntdll.dll` hoặc `kernel32.dll`, payload sẽ bị cờ (flagged).
+- **Giải pháp (Stack Spoofing):** 
+  - Khởi tạo `SpoofData` frame, ghi đè RBP/RSP và giả mạo `Return Address`.
+  - Tìm các gadgets hợp lệ (ví dụ: `JMP RBX`) trong không gian nhớ của các module hợp pháp (như `kernel32.dll`).
+  - Lắp ráp "Synthetic Stack" (Ngăn xếp nhân tạo) để khi EDR phân tích quá trình Unwind (stack walking), nó sẽ thấy luồng thực thi xuất phát từ các hàm API bình thường của Windows (như `BaseThreadInitThunk` hay `RtlUserThreadStart`).
+- **Khó khăn trong Zig:** Việc tính toán chính xác frame size (`frame_size`) và đảm bảo tương thích 100% với chuẩn x64 ABI (đặc biệt là ROP chain và Shadow Space 32-bytes) đòi hỏi hiểu biết sâu sắc về biên dịch của LLVM backend.
 
 ---
 
-## 4. Đặc thù ngôn ngữ Zig 0.16.0
+## 3. Payload Delivery & Host Integration (Havoc C2 & COFF)
 
-### Cấu trúc dữ liệu (Memory Layout)
-- **Kinh nghiệm:** Luôn sử dụng `extern struct` khi định nghĩa các cấu trúc hệ thống (PEB, Ldr, Image Headers). Zig struct thông thường không đảm bảo thứ tự và padding của các field, dẫn đến sai lệch địa chỉ khi tương tác với dữ liệu từ Kernel.
-- **PEB Alignment (x64):** Cần cực kỳ cẩn thận với alignment 8-byte. Ví dụ: `NtGlobalFlag` nằm tại offset `0xBC`. Nếu struct không được padding chính xác (ví dụ: thiếu `u32` padding sau các pointer), field này sẽ bị lệch, dẫn đến việc `is_debugged()` trả về kết quả sai (false-positive) và kích hoạt `decoy_protocol`.
-
-### Xử lý Optional Pointers
-- **Vấn đề:** Lỗi biên dịch liên quan đến kiểu dữ liệu `?*anyopaque`.
-- **Giải pháp:** Thực hiện kiểm tra mã trạng thái (`NTSTATUS`) hoặc kết quả trả về trước khi sử dụng toán tử `.?` để giải phóng giá trị từ optional pointer.
-
-### Windowing API & Stealth Simulation
-- **Vấn đề:** Segmentation fault tại `CreateWindowExW` hoặc khi gọi `DefWindowProcW`.
-- **Nguyên nhân:** Việc ép kiểu (cast) địa chỉ hàm từ `resolveAPI` sang con trỏ hàm có calling convention `WINAPI` cực kỳ nhạy cảm với Stack Alignment. Trong các bản build `ReleaseSmall`, trình biên dịch có thể tối ưu hóa stack frame dẫn đến crash khi callback từ OS (như `window_proc`) cố gắng truy cập vào các vùng nhớ không hợp lệ hoặc sai lệch địa chỉ struct `WNDCLASSW`.
-- **Giải pháp:** Chuyển đổi sang **GUI Simulation Loop**. Thay vì tạo cửa sổ thật, ta sử dụng vòng lặp tính toán nhiễu (noise generation) kết hợp với `GetTickCount64` để mô phỏng sự chờ đợi tương tác người dùng. Phương pháp này đảm bảo tính ổn định tuyệt đối trên mọi phiên bản Windows mà vẫn đạt được mục tiêu "Stealth" (bypass sandbox bằng cách trì hoãn thực thi payload).
+### COFF Loader (Beacon Object Files)
+- **Mục tiêu:** Chuyển đổi loader thành agent tương thích với các C2 hiện đại, hỗ trợ tải các tệp đối tượng chưa được liên kết (Unlinked Object Files - BOF).
+- **Cơ chế hoạt động:** 
+  1. Parse cấu trúc tệp BOF (`IMAGE_FILE_HEADER` và Section Headers).
+  2. Tính toán và cấp phát bộ nhớ cần thiết thông qua Indirect Syscalls (thay vì `VirtualAlloc`).
+  3. Xử lý quá trình Copy Sections và Symbol Resolution (API Resolution nội bộ) để resolve các hàm API mà BOF yêu cầu thông qua IAT ẩn.
+  4. Cập nhật bảng Relocations để sửa chữa lại địa chỉ gọi hàm trong bộ nhớ tĩnh trước khi truyền quyền kiểm soát cho điểm vào (`entry`).
+- **Lợi ích:** Cho phép tải và thực thi các tính năng hậu xâm nhập (Post-exploitation) trực tiếp trong RAM mà không chạm vào ổ cứng (Fileless).
 
 ---
 
-## 5. Dependency Management & Side-loading
+## 4. Anti-Forensics & Payload Hiding (Steganography)
 
-### GDI32 và các DLL đồ họa
-- **Hiện tượng:** Resolver không tìm thấy các hàm GDI (như `BitBlt`, `CreateCompatibleDC`) mặc dù hash đúng.
-- **Nguyên nhân:** Các tiến trình tối giản (như PowerShell hoặc headless services) thường không nạp sẵn `gdi32.dll`. Do agent được nạp theo kiểu reflective (Manual Map), nó không tự động kích hoạt IAT loading cho các DLL phụ thuộc.
-- **Giải pháp:** Chủ động gọi `LoadLibraryW` (thông qua obfuscated string/hash) cho `gdi32.dll` ngay khi khởi tạo agent để đảm bảo resolver có thể tìm thấy export table.
+### Lưu trữ tải trọng qua kỹ thuật giấu tin
+- **Vấn đề:** Nhúng trực tiếp mảng payload mã hóa cứng (hardcoded array) vào file nhị phân sẽ làm tăng Entropy của tệp thực thi, khiến AV/EDR nghi ngờ thông qua phân tích tĩnh.
+- **Kỹ thuật hiện tại:** Triển khai EOF Steganography. Dữ liệu Payload/BOF được nối ghép vào cuối các tệp ảnh giả mạo (decoy images trong `assets/decoy_images`).
+- **Cơ chế tìm kiếm:** Loader khi khởi chạy sẽ đọc tệp ảnh, phân tích ngược từ cuối lên trên (reverse scanning) để tìm chữ ký nhận dạng (Magic Bytes: `0xB0F0B0F0` đối với BOF Payload).
+- **Định hướng tiếp theo:** Thay vì nối ghép (EOF appending), sẽ nâng cấp lên thuật toán giấu tin LSB (Least Significant Bit) kết hợp với thuật toán mã hóa RC4 (`crypto.zig`) nhằm ẩn giấu thông tin hoàn toàn vào trong các khối dữ liệu Pixel thực tế.
+
+---
+
+## 5. Đặc thù ngôn ngữ Zig 0.16.0 và Memory Layout
+
+### Quản lý Optional Pointers và Alignment
+- **Optional Pointers:** Việc giải phóng Optional Pointers (`.?`) trong các module liên quan đến Syscall/Injection cần được che chắn bởi việc kiểm tra NTSTATUS (`NT_SUCCESS`). Lỗi panic khi crash do `null` pointer sẽ làm lộ các chuỗi traceback của LLVM nếu không sử dụng Custom Panic Handler.
+- **PEB Alignment:** Mọi struct tương tác với PEB/TEB phải được gắn cờ `extern` và cần padding chính xác. Việc offset sai sẽ dẫn đến hàm kiểm tra anti-debug (`is_debugged()`) trả về kết quả sai lệch và có thể làm hỏng logic của loader.
+- **Indirect/Direct Syscalls:** Luôn đọc đúng số SSN (2 bytes `u16`) vì SSN trên hệ thống hiện đại thường vượt quá giá trị 255 (`0xFF`). Đảm bảo truyền tham số 5, 6 chuẩn xác ở vị trí `RSP+0x28` và `RSP+0x30`.
 
 ---
 
-## 6. Quy trình xác minh (Verification Checklist)
-Mọi bản cập nhật loader cần được kiểm tra qua các bước:
-1.  **IAT Verification:** Sử dụng `dumpbin /imports` để xác nhận không có các hàm nhạy cảm nạp sẵn.
-2.  **String Analysis:** Sử dụng `strings.exe` để xác nhận không có plaintext nhạy cảm.
-3.  **Entropy Check:** Đảm bảo độ hỗn loạn của payload không vượt quá mức cho phép để tránh bị engine phân tích tĩnh đánh dấu.
+## 6. Exfiltration Strategy Options (Future Tasks)
+
+Dưới đây là 3 hướng tiếp cận cho tính năng Upload/Download file/folder:
+
+1.  **Option A: HTTPS Beaconing (Đang thực hiện)**
+    - Tận dụng lưu lượng HTTP/S thông thường đến C2.
+    - Cần kỹ thuật chia nhỏ (Chunking), làm trễ (Jitter) và mã hóa để trốn tránh DLP/IDS.
+
+2.  **Option B: Cloud Service Abusing**
+    - Sử dụng API của các dịch vụ tin cậy (Google Drive, OneDrive, Discord, Telegram).
+    - Lợi thế: Bypass bộ lọc domain vì đi đến các địa chỉ "sạch".
+
+3.  **Option C: DNS Tunneling**
+    - Mã hóa dữ liệu vào các bản ghi DNS (TXT, AAAA).
+    - Lợi thế: Cực kỳ khó bị chặn trong các môi trường thắt chặt.
+    - Nhược điểm: Tốc độ rất chậm, chỉ dùng cho dữ liệu nhỏ/nhạy cảm.
 
 ---
-*Ghi chú: Update thường xuyên (tối thiểu 3 ngày/lần) dưới sự giám sát của thầy Toản (aka @xF4t3)*
+*Ghi chú: Update thường xuyên để phản ánh các kỹ thuật Evasion mới nhất của dự án.*
