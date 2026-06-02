@@ -74,6 +74,10 @@ pub fn aes_ctr_xcrypt(key: [32]u8, iv: [16]u8, data: []u8) void {
     ctr.xor(data, data);
 }
 
+pub fn chacha20_xcrypt(key: [32]u8, nonce: [12]u8, counter: u32, data: []u8) void {
+    std.crypto.stream.chacha.ChaCha20IETF.xor(data, data, counter, key, nonce);
+}
+
 // Tính toán checksum đơn giản (djb2) để kiểm tra Integrity
 pub fn calculateChecksum(data: []const u8) u32 {
     var hash: u32 = 5381;

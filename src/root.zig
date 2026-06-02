@@ -36,3 +36,8 @@ pub const storage = struct {
     pub const stegano = @import("storage/stegano.zig");
     // pub const cache = @import("storage/cache.zig");
 };
+
+test {
+    _ = @import("storage/chacha20_test.zig");
+}
+
