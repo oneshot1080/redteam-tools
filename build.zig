@@ -26,21 +26,6 @@ pub fn build(b: *std.Build) void {
     const install_lib = b.addInstallArtifact(lib, .{});
     b.getInstallStep().dependOn(&install_lib.step);
 
-    // Build the Injection Test
-    const exe = b.addExecutable(.{
-        .name = "notepad_injection",
-        .root_module = b.createModule(.{
-            .root_source_file = b.path("notepad_injection.zig"),
-            .target = target,
-            .optimize = optimize,
-        }),
-    });
-    exe.root_module.addAssemblyFile(b.path("src/core/syscall_stub.S"));
-    exe.root_module.strip = true;
-
-    const install_exe = b.addInstallArtifact(exe, .{});
-    b.getInstallStep().dependOn(&install_exe.step);
-
     // Test the Agent DLL via PowerShell
     const test_agent = b.step("check-agent", "Test the OnedriveUpdate.dll using test.ps1");
     const run_test_ps1 = b.addSystemCommand(&.{ "powershell.exe", "-ExecutionPolicy", "Bypass", "-File", "test.ps1" });

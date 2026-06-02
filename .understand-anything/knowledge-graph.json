@@ -1,0 +1,1487 @@
+{
+  "version": "1.0.0",
+  "project": {
+    "name": "malware-dev-zig",
+    "languages": [
+      "zig",
+      "python",
+      "assembly",
+      "powershell"
+    ],
+    "frameworks": [],
+    "description": "Stealthy shellcode loader project focusing on evasion techniques and low-level Windows Kernel interaction using Zig 0.16.0.",
+    "analyzedAt": "2026-05-24T03:06:45.740Z",
+    "gitCommitHash": "c933b56978a354b2aa6690c80234d1280d5f1616"
+  },
+  "nodes": [
+    {
+      "id": "document:docs/superpowers/specs/2026-05-13-surveillance-design.md",
+      "type": "document",
+      "name": "2026-05-13-surveillance-design.md",
+      "filePath": "docs/superpowers/specs/2026-05-13-surveillance-design.md",
+      "summary": "Design specification for a stealthy surveillance module including keystroke logging via NtUserGetAsyncKeyState and screen capture via DXGI/GDI.",
+      "description": "This document outlines the architecture for monitoring user activity without triggering EDR hooks. It covers indirect syscall usage for input polling and efficient screen duplication techniques.",
+      "tags": [
+        "design-spec",
+        "surveillance",
+        "stealth",
+        "keylogger",
+        "screenshot"
+      ],
+      "complexity": "simple"
+    },
+    {
+      "id": "document:docs/superpowers/specs/2026-05-14-definitions-reorganization-design.md",
+      "type": "document",
+      "name": "2026-05-14-definitions-reorganization-design.md",
+      "filePath": "docs/superpowers/specs/2026-05-14-definitions-reorganization-design.md",
+      "summary": "Design spec for reorganizing Windows API definitions into a modular directory structure.",
+      "description": "Details the transition from a monolithic definitions file to a DLL-specific structure in src/definitions/, improving maintainability and reducing circular dependencies.",
+      "tags": [
+        "design-spec",
+        "refactoring",
+        "modularization",
+        "windows-api"
+      ],
+      "complexity": "simple"
+    },
+    {
+      "id": "file:helpers/encrypt.py",
+      "type": "file",
+      "name": "encrypt.py",
+      "filePath": "helpers/encrypt.py",
+      "summary": "Python utility for LCG-based payload encryption.",
+      "description": "Implements a simple Linear Congruential Generator (LCG) to encrypt binary data, used for obfuscating shellcode before embedding it in the loader.",
+      "tags": [
+        "utility",
+        "encryption",
+        "lcg",
+        "python"
+      ],
+      "complexity": "simple"
+    },
+    {
+      "id": "file:helpers/entropy.zig",
+      "type": "file",
+      "name": "entropy.zig",
+      "filePath": "helpers/entropy.zig",
+      "summary": "Zig utility to calculate the Shannon entropy of a file.",
+      "description": "Calculates byte-level entropy to detect if a file is likely encrypted or compressed, which is a common heuristic used by security scanners.",
+      "tags": [
+        "utility",
+        "entropy",
+        "shannon-entropy",
+        "heuristics",
+        "zig"
+      ],
+      "complexity": "moderate"
+    },
+    {
+      "id": "file:helpers/hash.py",
+      "type": "file",
+      "name": "hash.py",
+      "filePath": "helpers/hash.py",
+      "summary": "Python script to generate additive hashes for API names.",
+      "description": "Produces the numeric constants used in the Zig resolver to identify DLLs and functions without storing their plaintext names.",
+      "tags": [
+        "utility",
+        "api-hashing",
+        "obfuscation",
+        "python"
+      ],
+      "complexity": "simple"
+    },
+    {
+      "id": "file:helpers/jigsaw.py",
+      "type": "file",
+      "name": "jigsaw.py",
+      "filePath": "helpers/jigsaw.py",
+      "summary": "Binary Jigsaw obfuscator for breaking shellcode linearity.",
+      "description": "Splits shellcode into fragments with random junk and indices, then XORs the result. Designed to bypass static signature analysis.",
+      "tags": [
+        "obfuscation",
+        "jigsaw",
+        "evasion",
+        "shellcode",
+        "python"
+      ],
+      "complexity": "moderate"
+    },
+    {
+      "id": "file:helpers/rc4.zig",
+      "type": "file",
+      "name": "rc4.zig",
+      "filePath": "helpers/rc4.zig",
+      "summary": "Pure Zig implementation of the RC4 stream cipher.",
+      "description": "Provides KSA and PRGA functions for simple, lightweight stream encryption of data buffers.",
+      "tags": [
+        "utility",
+        "cryptography",
+        "rc4",
+        "zig"
+      ],
+      "complexity": "simple"
+    },
+    {
+      "id": "file:helpers/xor.py",
+      "type": "file",
+      "name": "xor.py",
+      "filePath": "helpers/xor.py",
+      "summary": "Python utility for multi-byte XOR encryption.",
+      "description": "A straightforward tool for applying XOR with a custom multi-byte key to a file.",
+      "tags": [
+        "utility",
+        "cryptography",
+        "xor",
+        "python"
+      ],
+      "complexity": "simple"
+    },
+    {
+      "id": "document:skills/brainstorming/visuals/architecture.html",
+      "type": "document",
+      "name": "architecture.html",
+      "filePath": "skills/brainstorming/visuals/architecture.html",
+      "summary": "Visual representation of the project architecture.",
+      "description": "HTML-based architectural diagram used during the brainstorming phase to map out component relationships.",
+      "tags": [
+        "brainstorming",
+        "visual",
+        "architecture"
+      ],
+      "complexity": "simple"
+    },
+    {
+      "id": "document:skills/brainstorming/visuals/detailed_architecture.html",
+      "type": "document",
+      "name": "detailed_architecture.html",
+      "filePath": "skills/brainstorming/visuals/detailed_architecture.html",
+      "summary": "Detailed visual mapping of the system architecture.",
+      "description": "Extended architectural diagram providing deeper insights into component interactions and data flows.",
+      "tags": [
+        "brainstorming",
+        "visual",
+        "architecture"
+      ],
+      "complexity": "simple"
+    },
+    {
+      "id": "file:src/common.zig",
+      "type": "file",
+      "name": "common.zig",
+      "filePath": "src/common.zig",
+      "summary": "Shared types and debugging utilities for the Zig codebase.",
+      "description": "Defines fundamental Windows handles and types, and provides a runtime debug printing utility synchronized with build modes.",
+      "tags": [
+        "core",
+        "types",
+        "utility",
+        "zig"
+      ],
+      "complexity": "simple"
+    },
+    {
+      "id": "file:src/resolver.zig",
+      "type": "file",
+      "name": "resolver.zig",
+      "filePath": "src/resolver.zig",
+      "summary": "Runtime API resolver implementing PEB walking and API hashing.",
+      "description": "Dynamically locates Windows modules and functions in memory to avoid IAT entries. Includes a caching mechanism for resolved addresses.",
+      "tags": [
+        "core",
+        "evasion",
+        "api-hashing",
+        "peb-walking",
+        "stealth"
+      ],
+      "complexity": "complex"
+    },
+    {
+      "id": "file:src/root.zig",
+      "type": "file",
+      "name": "root.zig",
+      "filePath": "src/root.zig",
+      "summary": "Central export module for the loader project.",
+      "description": "Organizes and re-exports all major components of the system, including core, definitions, evasion, and network modules.",
+      "tags": [
+        "entry-point",
+        "barrel",
+        "module-organization"
+      ],
+      "complexity": "simple"
+    },
+    {
+      "id": "file:src/core/coff_loader.zig",
+      "type": "file",
+      "name": "coff_loader.zig",
+      "filePath": "src/core/coff_loader.zig",
+      "summary": "Loader for Beacon Object Files (BOF) / COFF objects.",
+      "description": "Parses COFF files in memory, performs relocations, resolves external symbols via the API resolver, and executes the code.",
+      "tags": [
+        "core",
+        "loader",
+        "bof",
+        "coff",
+        "memory-execution"
+      ],
+      "complexity": "complex"
+    },
+    {
+      "id": "file:src/core/injector.zig",
+      "type": "file",
+      "name": "injector.zig",
+      "filePath": "src/core/injector.zig",
+      "summary": "Comprehensive process injection module.",
+      "description": "Implements multiple injection techniques including Module Stomping and Heap Injection, leveraging indirect syscalls and header scrubbing.",
+      "tags": [
+        "core",
+        "injection",
+        "stealth",
+        "evasion",
+        "module-stomping"
+      ],
+      "complexity": "complex"
+    },
+    {
+      "id": "file:src/core/processes.zig",
+      "type": "file",
+      "name": "processes.zig",
+      "filePath": "src/core/processes.zig",
+      "summary": "Process enumeration and management utility.",
+      "description": "Uses NtQuerySystemInformation to list running processes and find specific PIDs by name, reporting results to the C2.",
+      "tags": [
+        "core",
+        "process-management",
+        "enumeration",
+        "stealth"
+      ],
+      "complexity": "moderate"
+    },
+    {
+      "id": "file:src/core/spy.zig",
+      "type": "file",
+      "name": "spy.zig",
+      "filePath": "src/core/spy.zig",
+      "summary": "Surveillance module for keystroke logging and screen capture.",
+      "description": "Implements a stealthy keylogger using undocumented syscalls and a screen capture utility using GDI-based bitmap serialization.",
+      "tags": [
+        "core",
+        "surveillance",
+        "keylogger",
+        "screenshot",
+        "stealth"
+      ],
+      "complexity": "complex"
+    },
+    {
+      "id": "file:src/core/syscalls.zig",
+      "type": "file",
+      "name": "syscalls.zig",
+      "filePath": "src/core/syscalls.zig",
+      "summary": "Direct and indirect system call management engine.",
+      "description": "Implements Halo's Gate to extract SSNs from hooked stubs and performs indirect syscalls by jumping to gadgets in ntdll.",
+      "tags": [
+        "core",
+        "syscalls",
+        "halos-gate",
+        "indirect-syscalls",
+        "evasion"
+      ],
+      "complexity": "complex"
+    },
+    {
+      "id": "file:src/core/syscall_stub.S",
+      "type": "file",
+      "name": "syscall_stub.S",
+      "filePath": "src/core/syscall_stub.S",
+      "summary": "Assembly implementation for low-level syscall execution and stack spoofing.",
+      "description": "Contains the x64 assembly routines for direct syscall invocation and synthetic stack frame construction for call spoofing.",
+      "tags": [
+        "core",
+        "assembly",
+        "syscalls",
+        "stack-spoofing",
+        "low-level"
+      ],
+      "complexity": "complex"
+    },
+    {
+      "id": "file:src/core/tasking.zig",
+      "type": "file",
+      "name": "tasking.zig",
+      "filePath": "src/core/tasking.zig",
+      "summary": "Command dispatcher and task management system.",
+      "description": "Parses task packets from the C2 and dispatches them to appropriate modules (injection, surveillance, etc.).",
+      "tags": [
+        "core",
+        "tasking",
+        "dispatcher",
+        "c2-integration"
+      ],
+      "complexity": "moderate"
+    },
+    {
+      "id": "file:src/definitions/ADVAPI32.zig",
+      "type": "file",
+      "name": "ADVAPI32.zig",
+      "filePath": "src/definitions/ADVAPI32.zig",
+      "summary": "Windows ADVAPI32.dll API definitions.",
+      "description": "Provides function pointer types and constants for Advapi32 APIs like registry and service management.",
+      "tags": [
+        "definitions",
+        "windows-api",
+        "advapi32"
+      ],
+      "complexity": "simple"
+    },
+    {
+      "id": "file:src/definitions/BCRYPT.zig",
+      "type": "file",
+      "name": "BCRYPT.zig",
+      "filePath": "src/definitions/BCRYPT.zig",
+      "summary": "Windows BCRYPT.dll API definitions.",
+      "description": "Contains definitions for the Windows Next Generation Cryptography (CNG) APIs.",
+      "tags": [
+        "definitions",
+        "windows-api",
+        "bcrypt",
+        "cryptography"
+      ],
+      "complexity": "simple"
+    },
+    {
+      "id": "file:src/definitions/CONSTANTS.zig",
+      "type": "file",
+      "name": "CONSTANTS.zig",
+      "filePath": "src/definitions/CONSTANTS.zig",
+      "summary": "Collection of Windows system and PE format constants.",
+      "description": "Centralizes memory flags, access rights, and other Windows constants used throughout the loader.",
+      "tags": [
+        "definitions",
+        "constants",
+        "windows-api"
+      ],
+      "complexity": "simple"
+    },
+    {
+      "id": "file:src/definitions/definitions.zig",
+      "type": "file",
+      "name": "definitions.zig",
+      "filePath": "src/definitions/definitions.zig",
+      "summary": "Main entry point for the modularized Windows API definitions.",
+      "description": "Re-exports all DLL-specific and utility definition modules for clean project-wide access.",
+      "tags": [
+        "definitions",
+        "barrel",
+        "windows-api"
+      ],
+      "complexity": "simple"
+    },
+    {
+      "id": "file:src/definitions/GDI32.zig",
+      "type": "file",
+      "name": "GDI32.zig",
+      "filePath": "src/definitions/GDI32.zig",
+      "summary": "Windows GDI32.dll API definitions.",
+      "description": "Provides definitions for GDI graphics and bitmap operations used in the screen capture module.",
+      "tags": [
+        "definitions",
+        "windows-api",
+        "gdi32"
+      ],
+      "complexity": "simple"
+    },
+    {
+      "id": "function:src/resolver.zig:resolveAPI",
+      "type": "function",
+      "name": "resolveAPI",
+      "filePath": "src/resolver.zig",
+      "summary": "Resolves a function address using its DLL and function name hashes.",
+      "description": "Walks the export table of the specified module and compares hashes of exported function names.",
+      "tags": [
+        "api-resolution",
+        "stealth"
+      ],
+      "complexity": "complex"
+    },
+    {
+      "id": "function:src/core/injector.zig:smartInject",
+      "type": "function",
+      "name": "smartInject",
+      "filePath": "src/core/injector.zig",
+      "summary": "High-level injection wrapper that finds or spawns a target process.",
+      "description": "Automatically selects the best path for injection based on the presence of the target process name.",
+      "tags": [
+        "injection",
+        "automation"
+      ],
+      "complexity": "moderate"
+    },
+    {
+      "id": "function:src/core/syscalls.zig:callSyscall",
+      "type": "function",
+      "name": "callSyscall",
+      "filePath": "src/core/syscalls.zig",
+      "summary": "Executes a system call via an indirect gadget jump.",
+      "description": "Resolves the SSN and gadget address, then invokes the assembly stub to perform the syscall safely.",
+      "tags": [
+        "syscalls",
+        "evasion"
+      ],
+      "complexity": "complex"
+    },
+    {
+      "id": "file:src/definitions/HASHES.zig",
+      "type": "file",
+      "name": "HASHES.zig",
+      "filePath": "src/definitions/HASHES.zig",
+      "summary": "Pre-computed additive hashes for Windows DLL names and API functions, used for dynamic API resolution.",
+      "tags": [
+        "definitions",
+        "hashing",
+        "obfuscation"
+      ],
+      "complexity": "simple",
+      "language": "zig",
+      "languageNotes": "Uses @truncate and additive hash logic.",
+      "fileCategory": "code"
+    },
+    {
+      "id": "function:src/definitions/HASHES.zig:additiveHash",
+      "type": "function",
+      "name": "additiveHash",
+      "filePath": "src/definitions/HASHES.zig",
+      "summary": "Computes a custom additive hash for a UTF-8 string.",
+      "tags": [
+        "utility",
+        "hashing"
+      ],
+      "complexity": "moderate"
+    },
+    {
+      "id": "file:src/definitions/KERNEL32.zig",
+      "type": "file",
+      "name": "KERNEL32.zig",
+      "filePath": "src/definitions/KERNEL32.zig",
+      "summary": "Zig definitions for Kernel32.dll constants, function pointer types, and structures (SYSTEM_INFO, MEMORYSTATUSEX, MSG).",
+      "tags": [
+        "definitions",
+        "winapi",
+        "kernel32"
+      ],
+      "complexity": "simple",
+      "language": "zig",
+      "languageNotes": "Uses extern struct for binary compatibility.",
+      "fileCategory": "code"
+    },
+    {
+      "id": "file:src/definitions/NTDLL.zig",
+      "type": "file",
+      "name": "NTDLL.zig",
+      "filePath": "src/definitions/NTDLL.zig",
+      "summary": "Zig definitions for Ntdll.dll syscall wrappers and structures like OBJECT_ATTRIBUTES and MEMORY_BASIC_INFORMATION.",
+      "tags": [
+        "definitions",
+        "winapi",
+        "ntdll",
+        "syscalls"
+      ],
+      "complexity": "simple",
+      "language": "zig",
+      "fileCategory": "code"
+    },
+    {
+      "id": "file:src/definitions/PE.zig",
+      "type": "file",
+      "name": "PE.zig",
+      "filePath": "src/definitions/PE.zig",
+      "summary": "Portable Executable (PE) file format structure definitions for x64 Windows (headers, sections, directories, thunks).",
+      "tags": [
+        "definitions",
+        "pe-format",
+        "binary-parsing"
+      ],
+      "complexity": "simple",
+      "language": "zig",
+      "fileCategory": "code"
+    },
+    {
+      "id": "file:src/definitions/PEB.zig",
+      "type": "file",
+      "name": "PEB.zig",
+      "filePath": "src/definitions/PEB.zig",
+      "summary": "Definitions for the Process Environment Block (PEB) and Loader (LDR) structures, critical for manual API resolution.",
+      "tags": [
+        "definitions",
+        "peb",
+        "loader"
+      ],
+      "complexity": "simple",
+      "language": "zig",
+      "fileCategory": "code"
+    },
+    {
+      "id": "file:src/definitions/PROCESS.zig",
+      "type": "file",
+      "name": "PROCESS.zig",
+      "filePath": "src/definitions/PROCESS.zig",
+      "summary": "Structures and constants for process information (PROCESS_BASIC_INFORMATION, SYSTEM_PROCESS_INFORMATION, STARTUPINFOW).",
+      "tags": [
+        "definitions",
+        "process-info"
+      ],
+      "complexity": "simple",
+      "language": "zig",
+      "fileCategory": "code"
+    },
+    {
+      "id": "file:src/definitions/SHELL32.zig",
+      "type": "file",
+      "name": "SHELL32.zig",
+      "filePath": "src/definitions/SHELL32.zig",
+      "summary": "Placeholder for Shell32.dll API definitions.",
+      "tags": [
+        "definitions",
+        "shell32"
+      ],
+      "complexity": "simple",
+      "language": "zig",
+      "fileCategory": "code"
+    },
+    {
+      "id": "file:src/definitions/THREAD.zig",
+      "type": "file",
+      "name": "THREAD.zig",
+      "filePath": "src/definitions/THREAD.zig",
+      "summary": "Thread and CPU Context definitions (CONTEXT, SYSTEM_THREAD_INFORMATION) for x64 architecture.",
+      "tags": [
+        "definitions",
+        "thread",
+        "context"
+      ],
+      "complexity": "simple",
+      "language": "zig",
+      "fileCategory": "code"
+    },
+    {
+      "id": "file:src/definitions/USER32.zig",
+      "type": "file",
+      "name": "USER32.zig",
+      "filePath": "src/definitions/USER32.zig",
+      "summary": "Definitions for User32.dll windowing, input, and message handling APIs.",
+      "tags": [
+        "definitions",
+        "user32"
+      ],
+      "complexity": "simple",
+      "language": "zig",
+      "fileCategory": "code"
+    },
+    {
+      "id": "file:src/definitions/WINHTTP.zig",
+      "type": "file",
+      "name": "WINHTTP.zig",
+      "filePath": "src/definitions/WINHTTP.zig",
+      "summary": "Definitions for WinHttp.dll APIs and constants for C2 network communication.",
+      "tags": [
+        "definitions",
+        "winhttp",
+        "networking"
+      ],
+      "complexity": "simple",
+      "language": "zig",
+      "fileCategory": "code"
+    },
+    {
+      "id": "file:src/evasion/behavior.zig",
+      "type": "file",
+      "name": "behavior.zig",
+      "filePath": "src/evasion/behavior.zig",
+      "summary": "Implements behavioral evasion techniques including stealth sleep, noisy benign API calls, and stack spoofing simulation.",
+      "tags": [
+        "evasion",
+        "anti-analysis",
+        "stack-spoofing",
+        "stealth-sleep"
+      ],
+      "complexity": "moderate",
+      "language": "zig",
+      "languageNotes": "Uses inline assembly and pointer casting for stack manipulation.",
+      "fileCategory": "code"
+    },
+    {
+      "id": "function:src/evasion/behavior.zig:stealth_sleep",
+      "type": "function",
+      "name": "stealth_sleep",
+      "filePath": "src/evasion/behavior.zig",
+      "summary": "Encrypts payload memory and changes permissions to RW during sleep to evade memory scanners, then restores them.",
+      "tags": [
+        "evasion",
+        "memory-protection"
+      ],
+      "complexity": "moderate"
+    },
+    {
+      "id": "file:src/evasion/environmental.zig",
+      "type": "file",
+      "name": "environmental.zig",
+      "filePath": "src/evasion/environmental.zig",
+      "summary": "Comprehensive environment checks to detect sandboxes, debuggers, and VMs using artifacts, CPUID, and timing anomalies.",
+      "tags": [
+        "evasion",
+        "anti-sandbox",
+        "anti-vm",
+        "anti-debug"
+      ],
+      "complexity": "moderate",
+      "language": "zig",
+      "languageNotes": "Extensive use of CPUID via inline assembly.",
+      "fileCategory": "code"
+    },
+    {
+      "id": "function:src/evasion/environmental.zig:sandbox_check",
+      "type": "function",
+      "name": "sandbox_check",
+      "filePath": "src/evasion/environmental.zig",
+      "summary": "Checks system resources (CPU, RAM, Disk) and VM artifacts to determine if running in a sandbox.",
+      "tags": [
+        "evasion",
+        "fingerprinting"
+      ],
+      "complexity": "moderate"
+    },
+    {
+      "id": "file:src/evasion/iat.zig",
+      "type": "file",
+      "name": "iat.zig",
+      "filePath": "src/evasion/iat.zig",
+      "summary": "Logic for patching the Import Address Table (IAT) to redirect API calls to proxy functions.",
+      "tags": [
+        "evasion",
+        "hooking",
+        "iat-patching"
+      ],
+      "complexity": "moderate",
+      "language": "zig",
+      "fileCategory": "code"
+    },
+    {
+      "id": "file:src/evasion/stack_spoof.zig",
+      "type": "file",
+      "name": "stack_spoof.zig",
+      "filePath": "src/evasion/stack_spoof.zig",
+      "summary": "Synthetic stack spoofing setup, finding suitable frames and gadgets to build fake call stacks.",
+      "tags": [
+        "evasion",
+        "stack-spoofing"
+      ],
+      "complexity": "moderate",
+      "language": "zig",
+      "fileCategory": "code"
+    },
+    {
+      "id": "file:src/evasion/unwind_inspector.zig",
+      "type": "file",
+      "name": "unwind_inspector.zig",
+      "filePath": "src/evasion/unwind_inspector.zig",
+      "summary": "Analyzes PE Runtime Function tables and Unwind Info to calculate stack frame sizes for accurate stack spoofing.",
+      "tags": [
+        "evasion",
+        "stack-spoofing",
+        "unwinding",
+        "pe-analysis"
+      ],
+      "complexity": "complex",
+      "language": "zig",
+      "languageNotes": "Deep binary parsing of x64 unwind codes.",
+      "fileCategory": "code"
+    },
+    {
+      "id": "file:src/network/client.zig",
+      "type": "file",
+      "name": "client.zig",
+      "filePath": "src/network/client.zig",
+      "summary": "Havoc-compatible network client using WinHttp for HTTPS communication with the Teamserver.",
+      "tags": [
+        "network",
+        "c2",
+        "winhttp",
+        "havoc"
+      ],
+      "complexity": "moderate",
+      "language": "zig",
+      "fileCategory": "code"
+    },
+    {
+      "id": "function:src/network/client.zig:FetchTask",
+      "type": "function",
+      "name": "FetchTask",
+      "filePath": "src/network/client.zig",
+      "summary": "Polls the C2 server for new tasks and parses the binary response into TaskPackets.",
+      "tags": [
+        "network",
+        "tasking"
+      ],
+      "complexity": "moderate"
+    },
+    {
+      "id": "file:src/network/havoc.zig",
+      "type": "file",
+      "name": "havoc.zig",
+      "filePath": "src/network/havoc.zig",
+      "summary": "Implements Havoc agent registration and task output reporting logic.",
+      "tags": [
+        "network",
+        "c2",
+        "havoc",
+        "agent"
+      ],
+      "complexity": "moderate",
+      "language": "zig",
+      "fileCategory": "code"
+    },
+    {
+      "id": "file:src/storage/crypto.zig",
+      "type": "file",
+      "name": "crypto.zig",
+      "filePath": "src/storage/crypto.zig",
+      "summary": "Core encryption/decryption utilities including XOR obfuscation, LCG layers, jigsaw reassembly, and BOF payload decryption.",
+      "tags": [
+        "storage",
+        "crypto",
+        "obfuscation",
+        "decryption"
+      ],
+      "complexity": "moderate",
+      "language": "zig",
+      "languageNotes": "Uses @setEvalBranchQuota for comptime obfuscation.",
+      "fileCategory": "code"
+    },
+    {
+      "id": "function:src/storage/crypto.zig:processPayload",
+      "type": "function",
+      "name": "processPayload",
+      "filePath": "src/storage/crypto.zig",
+      "summary": "Multi-layered decryption process involving XOR, jigsaw reassembly, and LCG rotation.",
+      "tags": [
+        "crypto",
+        "payload-processing"
+      ],
+      "complexity": "moderate"
+    },
+    {
+      "id": "file:src/storage/stegano.zig",
+      "type": "file",
+      "name": "stegano.zig",
+      "filePath": "src/storage/stegano.zig",
+      "summary": "Implements steganography extraction for payloads hidden at the end of image files (EOF Steganography).",
+      "tags": [
+        "storage",
+        "steganography"
+      ],
+      "complexity": "simple",
+      "language": "zig",
+      "fileCategory": "code"
+    },
+    {
+      "id": "module:std",
+      "type": "module",
+      "name": "std",
+      "summary": "Zig Standard Library",
+      "tags": [
+        "external",
+        "library"
+      ],
+      "complexity": "moderate"
+    },
+    {
+      "id": "file:src/definitions/UNWIND.zig",
+      "type": "file",
+      "name": "UNWIND.zig",
+      "filePath": "src/definitions/UNWIND.zig",
+      "summary": "Definitions for x64 unwind codes and exception handling structures.",
+      "tags": [
+        "definitions",
+        "unwinding",
+        "windows-api"
+      ],
+      "complexity": "moderate"
+    }
+  ],
+  "edges": [
+    {
+      "source": "file:src/root.zig",
+      "target": "file:src/common.zig",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:src/root.zig",
+      "target": "file:src/definitions/definitions.zig",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:src/root.zig",
+      "target": "file:src/resolver.zig",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:src/root.zig",
+      "target": "file:src/core/syscalls.zig",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:src/resolver.zig",
+      "target": "file:src/common.zig",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:src/core/injector.zig",
+      "target": "file:src/core/syscalls.zig",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:src/core/tasking.zig",
+      "target": "file:src/core/injector.zig",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:src/core/tasking.zig",
+      "target": "file:src/core/spy.zig",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "document:docs/superpowers/specs/2026-05-13-surveillance-design.md",
+      "target": "file:src/core/spy.zig",
+      "type": "documents",
+      "weight": 0.5,
+      "direction": "forward"
+    },
+    {
+      "source": "document:docs/superpowers/specs/2026-05-14-definitions-reorganization-design.md",
+      "target": "file:src/definitions/definitions.zig",
+      "type": "documents",
+      "weight": 0.5,
+      "direction": "forward"
+    },
+    {
+      "source": "function:src/core/syscalls.zig:callSyscall",
+      "target": "file:src/core/syscall_stub.S",
+      "type": "calls",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:src/definitions/HASHES.zig",
+      "target": "module:std",
+      "type": "imports",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "file:src/definitions/KERNEL32.zig",
+      "target": "file:src/common.zig",
+      "type": "imports",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "file:src/definitions/KERNEL32.zig",
+      "target": "file:src/definitions/CONSTANTS.zig",
+      "type": "imports",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "file:src/definitions/KERNEL32.zig",
+      "target": "file:src/definitions/PEB.zig",
+      "type": "imports",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "file:src/definitions/KERNEL32.zig",
+      "target": "file:src/definitions/PROCESS.zig",
+      "type": "imports",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "file:src/definitions/NTDLL.zig",
+      "target": "file:src/common.zig",
+      "type": "imports",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "file:src/definitions/NTDLL.zig",
+      "target": "file:src/definitions/PEB.zig",
+      "type": "imports",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "file:src/definitions/NTDLL.zig",
+      "target": "file:src/definitions/PROCESS.zig",
+      "type": "imports",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "file:src/definitions/PEB.zig",
+      "target": "file:src/common.zig",
+      "type": "imports",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "file:src/definitions/PEB.zig",
+      "target": "file:src/definitions/PE.zig",
+      "type": "imports",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "file:src/definitions/PROCESS.zig",
+      "target": "file:src/common.zig",
+      "type": "imports",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "file:src/definitions/PROCESS.zig",
+      "target": "file:src/definitions/PEB.zig",
+      "type": "imports",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "file:src/definitions/SHELL32.zig",
+      "target": "file:src/common.zig",
+      "type": "imports",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "file:src/definitions/THREAD.zig",
+      "target": "module:std",
+      "type": "imports",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "file:src/definitions/USER32.zig",
+      "target": "file:src/common.zig",
+      "type": "imports",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "file:src/definitions/WINHTTP.zig",
+      "target": "file:src/common.zig",
+      "type": "imports",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "file:src/evasion/behavior.zig",
+      "target": "module:std",
+      "type": "imports",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "file:src/evasion/behavior.zig",
+      "target": "file:src/common.zig",
+      "type": "imports",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "file:src/evasion/behavior.zig",
+      "target": "file:src/resolver.zig",
+      "type": "imports",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "file:src/evasion/behavior.zig",
+      "target": "file:src/definitions/definitions.zig",
+      "type": "imports",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "file:src/evasion/behavior.zig",
+      "target": "file:src/storage/crypto.zig",
+      "type": "imports",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "file:src/evasion/behavior.zig",
+      "target": "file:src/evasion/unwind_inspector.zig",
+      "type": "imports",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "file:src/evasion/behavior.zig",
+      "target": "file:src/core/syscalls.zig",
+      "type": "imports",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "file:src/evasion/environmental.zig",
+      "target": "module:std",
+      "type": "imports",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "file:src/evasion/environmental.zig",
+      "target": "file:src/common.zig",
+      "type": "imports",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "file:src/evasion/environmental.zig",
+      "target": "file:src/resolver.zig",
+      "type": "imports",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "file:src/evasion/environmental.zig",
+      "target": "file:src/definitions/definitions.zig",
+      "type": "imports",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "file:src/evasion/environmental.zig",
+      "target": "file:src/storage/crypto.zig",
+      "type": "imports",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "file:src/evasion/iat.zig",
+      "target": "module:std",
+      "type": "imports",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "file:src/evasion/iat.zig",
+      "target": "file:src/common.zig",
+      "type": "imports",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "file:src/evasion/iat.zig",
+      "target": "file:src/definitions/PE.zig",
+      "type": "imports",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "file:src/evasion/iat.zig",
+      "target": "file:src/definitions/HASHES.zig",
+      "type": "imports",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "file:src/evasion/iat.zig",
+      "target": "file:src/core/syscalls.zig",
+      "type": "imports",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "file:src/evasion/stack_spoof.zig",
+      "target": "module:std",
+      "type": "imports",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "file:src/evasion/stack_spoof.zig",
+      "target": "file:src/common.zig",
+      "type": "imports",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "file:src/evasion/stack_spoof.zig",
+      "target": "file:src/resolver.zig",
+      "type": "imports",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "file:src/evasion/stack_spoof.zig",
+      "target": "file:src/definitions/definitions.zig",
+      "type": "imports",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "file:src/evasion/stack_spoof.zig",
+      "target": "file:src/definitions/PE.zig",
+      "type": "imports",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "file:src/evasion/stack_spoof.zig",
+      "target": "file:src/definitions/HASHES.zig",
+      "type": "imports",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "file:src/evasion/unwind_inspector.zig",
+      "target": "module:std",
+      "type": "imports",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "file:src/evasion/unwind_inspector.zig",
+      "target": "file:src/common.zig",
+      "type": "imports",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "file:src/evasion/unwind_inspector.zig",
+      "target": "file:src/resolver.zig",
+      "type": "imports",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "file:src/evasion/unwind_inspector.zig",
+      "target": "file:src/definitions/definitions.zig",
+      "type": "imports",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "file:src/network/client.zig",
+      "target": "module:std",
+      "type": "imports",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "file:src/network/client.zig",
+      "target": "file:src/common.zig",
+      "type": "imports",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "file:src/network/client.zig",
+      "target": "file:src/resolver.zig",
+      "type": "imports",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "file:src/network/client.zig",
+      "target": "file:src/definitions/definitions.zig",
+      "type": "imports",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "file:src/network/client.zig",
+      "target": "file:src/core/tasking.zig",
+      "type": "imports",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "file:src/network/client.zig",
+      "target": "file:src/storage/crypto.zig",
+      "type": "imports",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "file:src/network/client.zig",
+      "target": "file:src/network/havoc.zig",
+      "type": "imports",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "file:src/network/havoc.zig",
+      "target": "module:std",
+      "type": "imports",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "file:src/network/havoc.zig",
+      "target": "file:src/root.zig",
+      "type": "imports",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "file:src/network/havoc.zig",
+      "target": "file:src/network/client.zig",
+      "type": "imports",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "file:src/storage/crypto.zig",
+      "target": "module:std",
+      "type": "imports",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "file:src/storage/crypto.zig",
+      "target": "file:src/common.zig",
+      "type": "imports",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "file:src/storage/crypto.zig",
+      "target": "file:src/storage/stegano.zig",
+      "type": "imports",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "file:src/storage/stegano.zig",
+      "target": "module:std",
+      "type": "imports",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "file:src/storage/stegano.zig",
+      "target": "file:src/common.zig",
+      "type": "imports",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "function:src/evasion/behavior.zig:stealth_sleep",
+      "target": "file:src/core/syscalls.zig",
+      "type": "calls",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "function:src/evasion/environmental.zig:sandbox_check",
+      "target": "file:src/resolver.zig",
+      "type": "calls",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "function:src/storage/crypto.zig:processPayload",
+      "target": "file:src/storage/stegano.zig",
+      "type": "calls",
+      "direction": "forward",
+      "weight": 0.8
+    }
+  ],
+  "layers": [
+    {
+      "id": "layer:research_docs",
+      "name": "Research & Documentation",
+      "description": "Project specifications, architectural design documents, and research notes for stealth techniques.",
+      "nodeIds": [
+        "document:docs/superpowers/specs/2026-05-13-surveillance-design.md",
+        "document:docs/superpowers/specs/2026-05-14-definitions-reorganization-design.md",
+        "document:skills/brainstorming/visuals/architecture.html",
+        "document:skills/brainstorming/visuals/detailed_architecture.html"
+      ]
+    },
+    {
+      "id": "layer:tooling",
+      "name": "Orchestration & Tooling",
+      "description": "Support scripts and utilities for payload encryption, entropy analysis, and API hashing.",
+      "nodeIds": [
+        "file:helpers/encrypt.py",
+        "file:helpers/entropy.zig",
+        "file:helpers/hash.py",
+        "file:helpers/jigsaw.py",
+        "file:helpers/rc4.zig",
+        "file:helpers/xor.py"
+      ]
+    },
+    {
+      "id": "layer:core",
+      "name": "Core (Execution & Tasking)",
+      "description": "Essential loader modules for process injection, memory execution, and task management.",
+      "nodeIds": [
+        "file:src/common.zig",
+        "file:src/resolver.zig",
+        "file:src/root.zig",
+        "file:src/core/coff_loader.zig",
+        "file:src/core/injector.zig",
+        "file:src/core/processes.zig",
+        "file:src/core/spy.zig",
+        "file:src/core/syscalls.zig",
+        "file:src/core/syscall_stub.S",
+        "file:src/core/tasking.zig"
+      ]
+    },
+    {
+      "id": "layer:evasion",
+      "name": "Evasion (Stealth Techniques)",
+      "description": "Advanced techniques for bypassing security software, including stack spoofing and anti-analysis checks.",
+      "nodeIds": [
+        "file:src/evasion/behavior.zig",
+        "file:src/evasion/environmental.zig",
+        "file:src/evasion/iat.zig",
+        "file:src/evasion/stack_spoof.zig",
+        "file:src/evasion/unwind_inspector.zig"
+      ]
+    },
+    {
+      "id": "layer:definitions",
+      "name": "Definitions (Windows API)",
+      "description": "Modularized definitions of Windows API structures, constants, and system interfaces.",
+      "nodeIds": [
+        "file:src/definitions/ADVAPI32.zig",
+        "file:src/definitions/BCRYPT.zig",
+        "file:src/definitions/CONSTANTS.zig",
+        "file:src/definitions/definitions.zig",
+        "file:src/definitions/GDI32.zig",
+        "file:src/definitions/HASHES.zig",
+        "file:src/definitions/KERNEL32.zig",
+        "file:src/definitions/NTDLL.zig",
+        "file:src/definitions/PE.zig",
+        "file:src/definitions/PEB.zig",
+        "file:src/definitions/PROCESS.zig",
+        "file:src/definitions/SHELL32.zig",
+        "file:src/definitions/THREAD.zig",
+        "file:src/definitions/USER32.zig",
+        "file:src/definitions/WINHTTP.zig"
+      ]
+    },
+    {
+      "id": "layer:network",
+      "name": "Network (C2 Communication)",
+      "description": "Communication client for interacting with the Havoc C2 framework and reporting task results.",
+      "nodeIds": [
+        "file:src/network/client.zig",
+        "file:src/network/havoc.zig"
+      ]
+    },
+    {
+      "id": "layer:storage",
+      "name": "Storage & Crypto",
+      "description": "Low-level cryptographic operations and steganography for payload protection.",
+      "nodeIds": [
+        "file:src/storage/crypto.zig",
+        "file:src/storage/stegano.zig"
+      ]
+    }
+  ],
+  "tour": [
+    {
+      "order": 1,
+      "title": "System Entry & Shared Definitions",
+      "description": "Welcome to the malware-dev-zig tour. We start at the core export module which ties together the resolver, syscall engine, and injector modules. This file serves as the central hub for the loader's internal capabilities.",
+      "nodeIds": [
+        "file:src/root.zig",
+        "file:src/common.zig"
+      ]
+    },
+    {
+      "order": 2,
+      "title": "Stealthy API Resolution",
+      "description": "To bypass static analysis and IAT (Import Address Table) monitoring, the agent doesn't import Windows APIs directly. This module walks the Process Environment Block (PEB) at runtime to resolve function addresses using pre-computed additive hashes.",
+      "nodeIds": [
+        "file:src/resolver.zig",
+        "file:src/definitions/PEB.zig",
+        "file:src/definitions/HASHES.zig"
+      ]
+    },
+    {
+      "order": 3,
+      "title": "Direct Kernel Communication",
+      "description": "When standard API calls are too risky due to EDR hooks, the system uses direct and indirect syscalls. The assembly stub handles the low-level transition to kernel mode while implementing stack spoofing to hide the caller's origin from automated memory scanners.",
+      "nodeIds": [
+        "file:src/core/syscalls.zig",
+        "file:src/core/syscall_stub.S"
+      ]
+    },
+    {
+      "order": 4,
+      "title": "Environmental Evasion",
+      "description": "Before executing any malicious payload, the agent verifies it's not running in a debugger, sandbox, or virtual machine. It uses sophisticated checks like timing anomalies, CPUID artifacts, and PEB flag analysis to detect analysis environments.",
+      "nodeIds": [
+        "file:src/evasion/environmental.zig",
+        "file:src/evasion/behavior.zig"
+      ]
+    },
+    {
+      "order": 5,
+      "title": "Advanced Payload Protection",
+      "description": "This layer ensures the payload remains encrypted until the last possible moment. It implements EOF steganography to hide data in images and the 'Jigsaw' technique to defeat signature scanners by breaking shellcode into non-linear fragments.",
+      "nodeIds": [
+        "file:src/storage/crypto.zig",
+        "file:src/storage/stegano.zig"
+      ]
+    },
+    {
+      "order": 6,
+      "title": "Sophisticated Process Injection",
+      "description": "The injector engine handles the final execution stage. It supports advanced techniques like 'Smart Injection' and 'Module Stomping'—overwriting memory within a legitimate process to execute the payload without creating new, suspicious memory regions.",
+      "nodeIds": [
+        "file:src/core/injector.zig"
+      ]
+    },
+    {
+      "order": 7,
+      "title": "C2 Integration (Havoc)",
+      "description": "For remote command and control, the agent implements the Havoc framework's protocol. It uses WinHttp for stealthy HTTPS communication, handling agent registration, encrypted task fetching, and result reporting.",
+      "nodeIds": [
+        "file:src/network/havoc.zig",
+        "file:src/network/client.zig"
+      ]
+    },
+    {
+      "order": 8,
+      "title": "Offline Tooling & Preparation",
+      "description": "Finally, we look at the support scripts used during the development and preparation phase. These Python utilities encrypt payloads, generate API hashes, and calculate file entropy to ensure the final loader remains as stealthy as possible.",
+      "nodeIds": [
+        "file:helpers/encrypt.py",
+        "file:helpers/jigsaw.py",
+        "file:helpers/entropy.zig"
+      ]
+    }
+  ]
+}

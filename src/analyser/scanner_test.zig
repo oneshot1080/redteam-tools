@@ -158,3 +158,26 @@ test "scanAsmSymbols: handle whitespace and comments" {
     try testing.expectEqualStrings("tabbed_sym", symbols.items[1]);
 }
 
+test "scanZigDefinitions: basic function definitions" {
+    const source =
+        \\pub fn firstFunction() void {}
+        \\fn secondFunction(a: i32) i32 { return a; }
+        \\export fn thirdFunction() callconv(.C) void {}
+    ;
+
+    var arena = std.heap.ArenaAllocator.init(testing.allocator);
+    defer arena.deinit();
+    const allocator = arena.allocator();
+
+    var definitions = try scanner.scanZigDefinitions(allocator, source);
+    defer {
+        for (definitions.items) |item| allocator.free(item);
+        definitions.deinit(allocator);
+    }
+    
+    try testing.expectEqual(@as(usize, 3), definitions.items.len);
+    try testing.expectEqualStrings("firstFunction", definitions.items[0]);
+    try testing.expectEqualStrings("secondFunction", definitions.items[1]);
+    try testing.expectEqualStrings("thirdFunction", definitions.items[2]);
+}
+

@@ -1,0 +1,1 @@
+const f3 = @import("file3.S");

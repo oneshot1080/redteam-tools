@@ -1,0 +1,214 @@
+{
+  "nodes": [
+    {
+      "id": "file:agent.py",
+      "type": "file",
+      "name": "agent.py",
+      "filePath": "agent.py",
+      "summary": "A Python implementation of a Havoc C2 agent. It demonstrates registration with a teamserver, task check-in loops, and remote command execution using standard libraries like requests and socket.",
+      "tags": ["python", "havoc-c2", "agent", "networking", "prototype"],
+      "complexity": "moderate",
+      "languageNotes": "Uses requests for HTTP POST requests and os.popen for executing shell commands."
+    },
+    {
+      "id": "file:agent.zig",
+      "type": "file",
+      "name": "agent.zig",
+      "filePath": "agent.zig",
+      "summary": "The core stealthy agent implemented in Zig 0.16.0. It features a DLL entry point, dynamic API resolution to avoid IAT detection, environment-based evasion checks (anti-sandbox/anti-debug), and an infinite tasking loop communicating with Havoc C2.",
+      "tags": ["zig", "malware", "stealth", "evasion", "havoc-c2", "dll-main", "tasking"],
+      "complexity": "complex",
+      "languageNotes": "Employs ArenaAllocator for transient memory management and custom panic handlers to suppress error visibility."
+    },
+    {
+      "id": "file:build.zig",
+      "type": "file",
+      "name": "build.zig",
+      "filePath": "build.zig",
+      "summary": "Project build configuration script. It manages compilation for x86_64-windows, applies ReleaseSmall optimizations, strips symbols, and defines build steps for the agent DLL and test utilities.",
+      "tags": ["zig", "build-system", "automation", "compilation"],
+      "complexity": "simple"
+    },
+    {
+      "id": "document:CLEAN_CODE_AND_CONVENTIONS.md",
+      "type": "document",
+      "name": "CLEAN_CODE_AND_CONVENTIONS.md",
+      "filePath": "CLEAN_CODE_AND_CONVENTIONS.md",
+      "summary": "Technical review of the project's adherence to clean code principles within the context of malware development, specifically for Zig 0.16.0.",
+      "tags": ["docs", "conventions", "clean-code", "standards"]
+    },
+    {
+      "id": "document:CONVENTIONS.md",
+      "type": "document",
+      "name": "CONVENTIONS.md",
+      "filePath": "CONVENTIONS.md",
+      "summary": "Defines naming conventions, memory allocation strategies, and stealth paradigms (like dynamic API resolution) mandatory for project contributors.",
+      "tags": ["docs", "conventions", "standards", "best-practices"]
+    },
+    {
+      "id": "file:handler.py",
+      "type": "file",
+      "name": "handler.py",
+      "filePath": "handler.py",
+      "summary": "A Havoc Service provider script for the 'Ziggy' agent type. It defines the agent's capabilities (shell, inject, ps, bof) and handles the server-side logic for task generation and response processing.",
+      "tags": ["python", "havoc-c2", "service-handler", "command-generation", "data-processing"],
+      "complexity": "moderate"
+    },
+    {
+      "id": "file:notepad_injection.zig",
+      "type": "file",
+      "name": "notepad_injection.zig",
+      "filePath": "notepad_injection.zig",
+      "summary": "A standalone test utility that demonstrates process injection into notepad.exe using the project's 'Smart Injection' (Module Stomping) core logic.",
+      "tags": ["zig", "malware", "injection", "testing", "module-stomping"],
+      "complexity": "moderate"
+    },
+    {
+      "id": "document:Notes.md",
+      "type": "document",
+      "name": "Notes.md",
+      "filePath": "Notes.md",
+      "summary": "Advanced technical journal and debugging log detailing the implementation of stack spoofing, anti-forensics techniques, and Zig-specific low-level memory layouts.",
+      "tags": ["docs", "technical-notes", "debugging", "evasion", "zig"]
+    },
+    {
+      "id": "document:README.md",
+      "type": "document",
+      "name": "README.md",
+      "filePath": "README.md",
+      "summary": "The main project entry point, providing a high-level overview of features like Direct Syscalls and Binary Jigsaw obfuscation, along with a multi-stage learning roadmap.",
+      "tags": ["docs", "overview", "roadmap", "evasion"]
+    },
+    {
+      "id": "file:test.ps1",
+      "type": "file",
+      "name": "test.ps1",
+      "filePath": "test.ps1",
+      "summary": "PowerShell diagnostic script that loads the compiled OnedriveUpdate.dll and invokes its OpenProject function via .NET P/Invoke.",
+      "tags": ["powershell", "testing", "diagnostic", "dll-loading"],
+      "complexity": "simple"
+    },
+    {
+      "id": "file:test_stack_spoofing.zig",
+      "type": "file",
+      "name": "test_stack_spoofing.zig",
+      "filePath": "test_stack_spoofing.zig",
+      "summary": "A specialized test file for verifying stack spoofing logic. It captures call stacks using RtlCaptureStackBackTrace to ensure that illegitimate execution origins are hidden from analysis.",
+      "tags": ["zig", "testing", "evasion", "stack-spoofing", "forensics"],
+      "complexity": "moderate"
+    },
+    {
+      "id": "document:ZIG.md",
+      "type": "document",
+      "name": "ZIG.md",
+      "filePath": "ZIG.md",
+      "summary": "Comprehensive language reference and coding standards specifically for Zig 0.16.0, detailing memory management models and low-level Windows API integration patterns.",
+      "tags": ["docs", "zig", "reference", "standards", "memory-management"]
+    },
+    {
+      "id": "document:docs/roadmap.md",
+      "type": "document",
+      "name": "roadmap.md",
+      "filePath": "docs/roadmap.md",
+      "summary": "Detailed research and development roadmap tracking the integration of advanced techniques like Indirect Syscalls, Anti-Sandbox logic, and BOF loading.",
+      "tags": ["docs", "roadmap", "planning", "research"]
+    },
+    {
+      "id": "document:docs/stage_1_winapi.md",
+      "type": "document",
+      "name": "stage_1_winapi.md",
+      "filePath": "docs/stage_1_winapi.md",
+      "summary": "Educational documentation on Stage 1: Basic WinAPI execution flow, covering VirtualAlloc, WriteProcessMemory, and CreateThread patterns.",
+      "tags": ["docs", "education", "winapi", "stage-1"]
+    },
+    {
+      "id": "document:docs/stage_2_static_evasion.md",
+      "type": "document",
+      "name": "stage_2_static_evasion.md",
+      "filePath": "docs/stage_2_static_evasion.md",
+      "summary": "Educational documentation on Stage 2: Static Signature Evasion, detailing entropy management and custom obfuscation algorithms like Binary Jigsaw.",
+      "tags": ["docs", "education", "evasion", "obfuscation", "stage-2"]
+    },
+    {
+      "id": "document:docs/stage_3_dynamic_evasion.md",
+      "type": "document",
+      "name": "stage_3_dynamic_evasion.md",
+      "filePath": "docs/stage_3_dynamic_evasion.md",
+      "summary": "Educational documentation on Stage 3: Runtime API Resolution, explaining PEB traversal and API Hashing to triete IAT artifacts.",
+      "tags": ["docs", "education", "evasion", "peb", "stage-3"]
+    },
+    {
+      "id": "document:docs/stage_4_syscall_evasion.md",
+      "type": "document",
+      "name": "stage_4_syscall_evasion.md",
+      "filePath": "docs/stage_4_syscall_evasion.md",
+      "summary": "Educational documentation on Stage 4: Syscall Evasion, comparing direct vs indirect syscalls and the Halo's Gate technique for bypassing EDR hooks.",
+      "tags": ["docs", "education", "evasion", "syscalls", "stage-4"]
+    },
+    {
+      "id": "document:docs/superpowers/plans/2026-05-13-surveillance-stomping.md",
+      "type": "document",
+      "name": "2026-05-13-surveillance-stomping.md",
+      "filePath": "docs/superpowers/plans/2026-05-13-surveillance-stomping.md",
+      "summary": "Development plan for advanced surveillance stomping techniques.",
+      "tags": ["docs", "planning", "evasion"]
+    },
+    {
+      "id": "document:docs/superpowers/plans/2026-05-13-surveillance.md",
+      "type": "document",
+      "name": "2026-05-13-surveillance.md",
+      "filePath": "docs/superpowers/plans/2026-05-13-surveillance.md",
+      "summary": "Implementation plan for enhanced surveillance capabilities in the agent.",
+      "tags": ["docs", "planning", "feature"]
+    },
+    {
+      "id": "document:docs/superpowers/plans/2026-05-14-definitions-reorganization.md",
+      "type": "document",
+      "name": "2026-05-14-definitions-reorganization.md",
+      "filePath": "docs/superpowers/plans/2026-05-14-definitions-reorganization.md",
+      "summary": "Refactoring plan for reorganizing Windows system definitions and API hashes.",
+      "tags": ["docs", "planning", "refactoring"]
+    },
+    {
+      "id": "document:docs/superpowers/specs/2024-05-19-shadowzig-integration-design.md",
+      "type": "document",
+      "name": "2024-05-19-shadowzig-integration-design.md",
+      "filePath": "docs/superpowers/specs/2024-05-19-shadowzig-integration-design.md",
+      "summary": "Integration specification for the ShadowZig evasion framework.",
+      "tags": ["docs", "specification", "evasion"]
+    },
+    {
+      "id": "document:docs/superpowers/specs/2026-05-13-advanced-surveillance-stomping.md",
+      "type": "document",
+      "name": "2026-05-13-advanced-surveillance-stomping.md",
+      "filePath": "docs/superpowers/specs/2026-05-13-advanced-surveillance-stomping.md",
+      "summary": "Technical specification for advanced surveillance evasion mechanisms.",
+      "tags": ["docs", "specification", "evasion"]
+    },
+    {
+      "id": "file:goals.docx",
+      "type": "file",
+      "name": "goals.docx",
+      "filePath": "goals.docx",
+      "summary": "Binary document containing high-level project goals and requirements.",
+      "tags": ["data", "binary"]
+    }
+  ],
+  "edges": [
+    { "source": "file:agent.zig", "target": "file:src/root.zig", "type": "imports", "weight": 0.7 },
+    { "source": "file:agent.zig", "target": "file:src/resolver.zig", "type": "imports", "weight": 0.7 },
+    { "source": "file:build.zig", "target": "file:agent.zig", "type": "configures", "weight": 0.6 },
+    { "source": "file:build.zig", "target": "file:notepad_injection.zig", "type": "configures", "weight": 0.6 },
+    { "source": "file:handler.py", "target": "file:agent.zig", "type": "related", "weight": 0.5 },
+    { "source": "file:notepad_injection.zig", "target": "file:src/common.zig", "type": "imports", "weight": 0.7 },
+    { "source": "file:notepad_injection.zig", "target": "file:src/root.zig", "type": "imports", "weight": 0.7 },
+    { "source": "document:README.md", "target": "file:agent.zig", "type": "documents", "weight": 0.5 },
+    { "source": "file:test.ps1", "target": "file:agent.zig", "type": "tested_by", "weight": 0.5 },
+    { "source": "file:test_stack_spoofing.zig", "target": "file:src/common.zig", "type": "imports", "weight": 0.7 },
+    { "source": "file:test_stack_spoofing.zig", "target": "file:src/evasion/behavior.zig", "type": "imports", "weight": 0.7 },
+    { "source": "file:test_stack_spoofing.zig", "target": "file:src/resolver.zig", "type": "imports", "weight": 0.7 },
+    { "source": "file:test_stack_spoofing.zig", "target": "file:src/definitions/definitions.zig", "type": "imports", "weight": 0.7 },
+    { "source": "file:test_stack_spoofing.zig", "target": "file:src/storage/crypto.zig", "type": "imports", "weight": 0.7 },
+    { "source": "file:test_stack_spoofing.zig", "target": "file:src/evasion/unwind_inspector.zig", "type": "imports", "weight": 0.7 }
+  ]
+}
