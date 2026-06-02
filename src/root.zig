@@ -27,6 +27,7 @@ pub const evasion = struct {
 pub const network = struct {
     pub const client = @import("network/client.zig");
     pub const havoc = @import("network/havoc.zig");
+    pub const exfil = @import("network/exfil.zig");
     // pub const protocol = @import("network/protocol.zig");
     // pub const ddr = @import("network/ddr.zig");
 };
@@ -39,5 +40,6 @@ pub const storage = struct {
 
 test {
     _ = @import("storage/chacha20_test.zig");
+    _ = @import("network/exfil.zig");
 }
 
