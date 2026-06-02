@@ -137,9 +137,14 @@ pub fn registerAgent(allocator: std.mem.Allocator) !bool {
 
 pub fn reportTaskOutput(allocator: std.mem.Allocator, task_id: u32, output: []const u8) !void {
     _ = allocator;
-    _ = task_id;
     if (!task_output_initialized) return error.NotInitialized;
     
+    // Header format: [ID (4 bytes)][Len (4 bytes)]
+    var header: [8]u8 = undefined;
+    std.mem.writeInt(u32, header[0..4], task_id, .little);
+    std.mem.writeInt(u32, header[4..8], @as(u32, @intCast(output.len)), .little);
+
     // CRITICAL: Always use page_allocator for the global persistent buffer
+    try task_output_buffer.appendSlice(std.heap.page_allocator, &header);
     try task_output_buffer.appendSlice(std.heap.page_allocator, output);
 }

