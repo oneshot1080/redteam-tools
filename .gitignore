@@ -1,6 +1,8 @@
 *.exe
 *.pdb
 *.enc
+.dll 
+.lib
 
 .vscode/*
 .zig-cache/*
