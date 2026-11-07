@@ -1,19 +1,10 @@
+# Build & temp files
 *.exe
 *.pdb
 *.enc
-.dll 
-.lib
-
-.vscode/*
-.zig-cache/*
-
-
-TODO.md
-
-
 *.tmp
-*.bmp
+*.temp
 
-/zig-out/*
-
-/skills/*
+# Cache directories
+.zig-cache/
+zig-out/
