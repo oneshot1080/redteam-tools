@@ -8,3 +8,25 @@
 # Cache directories
 .zig-cache/
 zig-out/
+
+# Compiled binaries & debug symbols
+*.dll
+*.lib
+*.pdb
+/analyse_tool
+
+# Generated diagrams (keep the .dot sources, not the renders)
+atlas-final-*.png
+
+# MS Office lock files
+~$*
+
+# Editor & agent tool state
+.vscode/
+.claude/
+.reports/
+.understand-anything/
+skills/
+
+# Zig build cache (non-dot variant used by some builds)
+zig-cache/

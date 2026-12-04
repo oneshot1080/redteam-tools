@@ -77,3 +77,30 @@ Dự án áp dụng triết lý **Explicit Allocation** của Zig 0.16.0:
 
 -   Sử dụng cú pháp struct literal cho registers clobbers: `:.{ .rax = true }`.
 -   Sử dụng `asm volatile` để ngăn chặn trình biên dịch tối ưu hóa loại bỏ code nhạy cảm.
+
+---
+
+## 8. Ranh giới module & Phân bổ bộ nhớ (rút ra từ review clean-code)
+
+Quy tắc rút ra từ review toàn codebase (biên bản: docs/notes/clean-code-review.md), áp dụng cho mọi code thêm mới:
+
+-   **Tách theo domain, không theo loại file:** core/ (injection, tasking), evasion/, network/, definitions/, storage/ — không thêm thư mục utils/ chung chung.
+-   **Hàm ngắn, một nhiệm vụ:** smartInject, moduleStomping, sendHavocRequest là chuẩn tham chiếu về độ tập trung.
+-   **Không dựa vào std.os.windows:** tự định nghĩa struct (PEB/TEB/Context) để giảm footprint và các import đáng ngờ.
+-   **Transient memory:** ArenaAllocator scoped trong while của task loop, deinit() rồi khởi tạo lại mỗi vòng — điều kiện để chạy C2 dài hạn không leak.
+-   **Persistent buffer:** std.heap.page_allocator (ví dụ task_output_buffer, network.havoc.init_havoc).
+
+## 9. Syscall (bổ sung từ review)
+
+-   **Indirect Syscalls bắt buộc cho NTAPI:** dùng syscalls.callSyscall(...) trích SSN động từ ntdll.dll (HalosGate pattern) rồi nhảy qua stub, thay vì gọi trực tiếp hoặc đi qua NTDLL hook.
+-   **Không gọi thẳng API Windows bằng IAT** — luôn qua resolver.resolveAPI(dll_hash, func_hash).
+
+---
+
+## Bản đồ tài liệu
+
+-   [CONVENTIONS.md](CONVENTIONS.md) — nguồn duy nhất cho quy chuẩn code (tệp này).
+-   [docs/zig-reference.md](docs/zig-reference.md) — tham chiếu ngôn ngữ Zig 0.16.0, I/O model, allocator.
+-   [docs/notes/techniques.md](docs/notes/techniques.md) — nhật ký kỹ thuật: injection, stack spoofing, COFF, steganography.
+-   [docs/notes/clean-code-review.md](docs/notes/clean-code-review.md) — biên bản review clean-code (lịch sử).
+-   [docs/roadmap.md](docs/roadmap.md) — lộ trình 4 stage.

@@ -2,6 +2,14 @@
 
 This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
 
+## Documentation Map
+
+- `CONVENTIONS.md` — single source of truth for coding standards (naming, allocators, errors, stealth, build, module boundaries)
+- `docs/zig-reference.md` — Zig 0.16.0 language reference (I/O model, allocators, low-level features)
+- `docs/notes/techniques.md` — technical notes & debugging log (injection, stack spoofing, COFF, steganography)
+- `docs/notes/clean-code-review.md` — clean-code review snapshot (historical)
+- `docs/roadmap.md` — four-stage learning path
+
 ## Project Overview
 
 This is a **Red-Team Malware Development Learning Path** built with Zig 0.16.0, focused on stealthy loaders and evasion techniques research. The codebase is structured as an educational framework for understanding offensive security concepts from both attacker and defender perspectives.
@@ -57,7 +65,7 @@ The codebase follows a modular architecture organized by functionality:
 
 **Direct Syscalls**: System calls are executed via assembly stubs in `src/core/syscall_stub.S` with dynamically extracted System Service Numbers (SSN).
 
-**Memory Management**: Explicit allocation using various allocators (GPA for safety, Arena for temporary data, PageAllocator for shellcode buffers) as detailed in ZIG.md.
+**Memory Management**: Explicit allocation using various allocators (GPA for safety, Arena for temporary data, PageAllocator for shellcode buffers) as detailed in `docs/zig-reference.md`.
 
 ## Development Context
 
@@ -80,7 +88,7 @@ The project follows a structured progression documented in `docs/roadmap.md`:
 - Windows API requires `callconv(WINAPI)` calling convention
 - Manual DLL side-loading needed for non-preloaded DLLs
 - Memory management requires explicit allocator handling
-- See `ZIG.md` for comprehensive language reference
+- See `docs/zig-reference.md` for comprehensive language reference
 
 ## Testing Strategy
 
