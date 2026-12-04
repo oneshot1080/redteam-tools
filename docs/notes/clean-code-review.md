@@ -48,4 +48,4 @@ Based on the codebase review, the following conventions are strictly implemented
 
 The codebase is highly optimized for its purpose. The strict adherence to explicit memory handling and custom low-level Windows definitions ensures both the performance benefits of Zig and the evasion requirements of a modern malware loader.
 
-**Recommendation: APPROVED.** The project conforms to the established rules in `CONVENTIONS.md` and `ZIG.md`. No critical clean code violations were found.
+**Recommendation: APPROVED.** The project conforms to the established rules in `../CONVENTIONS.md` and `../zig-reference.md`. No critical clean code violations were found.
