@@ -6,12 +6,11 @@ on:
   pull_request:
 
 jobs:
-  build-and-test:
-    # The project targets Windows, and the test binaries Zig builds have to run,
-    # so the job uses a Windows runner instead of cross-compiling.
+  build:
+    # The project targets Windows, so build natively instead of cross-compiling.
     runs-on: windows-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
 
       - uses: mlugg/setup-zig@v2
         with:
@@ -23,39 +22,37 @@ jobs:
       - name: Build stack verification tool
         run: zig build stack-verify
 
-      # One suite per invocation: a red step names the broken suite instead of
-      # hiding it behind a single "zig build test" step, and the output of the
-      # failing suite lands on the run summary page.
-      - name: Unit tests
+  unit-tests:
+    runs-on: windows-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        # One suite per job: a red check names the broken suite, and the number
+        # of runs tells you nothing was silently skipped.
+        root:
+          - src/root.zig
+          - src/analyser/crawler_test.zig
+          - src/analyser/graph_test.zig
+          - src/analyser/scanner_test.zig
+          - src/analyser/scanner_call_test.zig
+          - src/analyser/scanner_definitions_test.zig
+    name: test (${{ matrix.root }})
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: mlugg/setup-zig@v2
+        with:
+          version: 0.16.0
+
+      - name: Run suite
         shell: pwsh
         run: |
-          $roots = @(
-            'src/root.zig'
-            'src/analyser/crawler_test.zig'
-            'src/analyser/graph_test.zig'
-            'src/analyser/scanner_test.zig'
-            'src/analyser/scanner_call_test.zig'
-            'src/analyser/scanner_definitions_test.zig'
-          )
-
-          $failed = @()
-          foreach ($root in $roots) {
-            Write-Host "::group::$root"
-            $out = zig build test "-Dtest-root=$root" 2>&1 | Out-String
-            $code = $LASTEXITCODE
-            Write-Host $out
-            Write-Host "::endgroup::"
-            if ($code -ne 0) {
-              $failed += $root
-              "### $root" | Out-File -Append -Encoding utf8 $env:GITHUB_STEP_SUMMARY
-              '```' | Out-File -Append -Encoding utf8 $env:GITHUB_STEP_SUMMARY
-              $out | Out-File -Append -Encoding utf8 $env:GITHUB_STEP_SUMMARY
-              '```' | Out-File -Append -Encoding utf8 $env:GITHUB_STEP_SUMMARY
-            }
-          }
-
-          if ($failed.Count -gt 0) {
-            "Failed suites: $($failed -join ', ')" | Out-File -Append -Encoding utf8 $env:GITHUB_STEP_SUMMARY
+          $out = zig build test "-Dtest-root=${{ matrix.root }}" 2>&1 | Out-String
+          $code = $LASTEXITCODE
+          Write-Host $out
+          if ($code -ne 0) {
+            $detail = ($out -split "`n" | Where-Object { $_ -match 'error:|FAIL|expected|panic' } |
+              Select-Object -First 5) -join ' | '
+            Write-Output "::error title=${{ matrix.root }}::$detail"
             exit 1
           }
-          Write-Host "All test suites passed."
