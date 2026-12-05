@@ -66,9 +66,23 @@ pub fn build(b: *std.Build) void {
     const stack_verify_step = b.step("stack-verify", "Build stack_verify.exe to inspect stack-spoofing frames");
     stack_verify_step.dependOn(&b.addInstallArtifact(stack_verify, .{}).step);
 
-    // Unit tests: every test root listed above actually runs
+    // Unit tests: every test root listed above actually runs.
+    // `zig build test -Dtest-root=src/analyser/graph_test.zig` runs just one,
+    // which is what CI uses to name the failing suite.
+    const only_root = b.option([]const u8, "test-root", "Run a single test root from the list above");
+    if (only_root) |only| {
+        var known = false;
+        for (test_roots) |root| {
+            if (std.mem.eql(u8, only, root)) known = true;
+        }
+        if (!known) std.debug.panic("unknown test root '{s}'", .{only});
+    }
+
     const test_step = b.step("test", "Run unit tests");
     for (test_roots) |root| {
+        if (only_root) |only| {
+            if (!std.mem.eql(u8, only, root)) continue;
+        }
         const unit_tests = b.addTest(.{
             .root_module = b.createModule(.{
                 .root_source_file = b.path(root),

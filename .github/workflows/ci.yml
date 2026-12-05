@@ -7,8 +7,8 @@ on:
 
 jobs:
   build-and-test:
-    # The project targets Windows, and Zig runs the test binaries it builds,
-    # so the job runs on a Windows runner instead of cross-compiling.
+    # The project targets Windows, and the test binaries Zig builds have to run,
+    # so the job uses a Windows runner instead of cross-compiling.
     runs-on: windows-latest
     steps:
       - uses: actions/checkout@v4
@@ -20,8 +20,42 @@ jobs:
       - name: Build agent DLL
         run: zig build
 
-      - name: Build verification tool
+      - name: Build stack verification tool
         run: zig build stack-verify
 
-      - name: Run unit tests
-        run: zig build test
+      # One suite per invocation: a red step names the broken suite instead of
+      # hiding it behind a single "zig build test" step, and the output of the
+      # failing suite lands on the run summary page.
+      - name: Unit tests
+        shell: pwsh
+        run: |
+          $roots = @(
+            'src/root.zig'
+            'src/analyser/crawler_test.zig'
+            'src/analyser/graph_test.zig'
+            'src/analyser/scanner_test.zig'
+            'src/analyser/scanner_call_test.zig'
+            'src/analyser/scanner_definitions_test.zig'
+          )
+
+          $failed = @()
+          foreach ($root in $roots) {
+            Write-Host "::group::$root"
+            $out = zig build test "-Dtest-root=$root" 2>&1 | Out-String
+            $code = $LASTEXITCODE
+            Write-Host $out
+            Write-Host "::endgroup::"
+            if ($code -ne 0) {
+              $failed += $root
+              "### $root" | Out-File -Append -Encoding utf8 $env:GITHUB_STEP_SUMMARY
+              '```' | Out-File -Append -Encoding utf8 $env:GITHUB_STEP_SUMMARY
+              $out | Out-File -Append -Encoding utf8 $env:GITHUB_STEP_SUMMARY
+              '```' | Out-File -Append -Encoding utf8 $env:GITHUB_STEP_SUMMARY
+            }
+          }
+
+          if ($failed.Count -gt 0) {
+            "Failed suites: $($failed -join ', ')" | Out-File -Append -Encoding utf8 $env:GITHUB_STEP_SUMMARY
+            exit 1
+          }
+          Write-Host "All test suites passed."
