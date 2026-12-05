@@ -22,6 +22,11 @@ pub const METADATA = struct {
     }
 };
 
+/// A symbol belongs to the graph once it is stored here: `name` must be memory
+/// the graph's allocator owns, because `GRAPH.deinit` frees it. Use
+/// `GRAPH.addSymbol` (it duplicates the name) instead of appending to
+/// `NODE.symbols` by hand, or a string literal reaches `free` and trips
+/// "Invalid free".
 pub const SYMBOL = struct {
     name: []const u8,
     metadata: METADATA,
