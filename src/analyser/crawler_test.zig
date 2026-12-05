@@ -52,7 +52,7 @@ test "basic crawler logic" {
     if (g.nodes.get(f3_res)) |node| {
         try testing.expectEqual(graph.NODE_TYPE.@"asm", node.type);
         try testing.expectEqual(@as(usize, 1), node.symbols.items.len);
-        try testing.expectEqualStrings("my_test_symbol", node.symbols.items[0]);
+        try testing.expectEqualStrings("my_test_symbol", node.symbols.items[0].name);
     } else {
         return error.NodeNotFound;
     }

@@ -239,6 +239,7 @@ pub fn scanZigDefinitions(allocator: std.mem.Allocator, source: [:0]const u8) !s
     }
 
     const tags = ast.nodes.items(.tag);
+    const data = ast.nodes.items(.data);
 
     var i: usize = 0;
     while (i < ast.nodes.len) : (i += 1) {
@@ -264,8 +265,7 @@ pub fn scanZigDefinitions(allocator: std.mem.Allocator, source: [:0]const u8) !s
                 const name = getVarDeclName(ast, decl);
                 try definitions.append(allocator, try allocator.dupe(u8, name));
             } else if (decl.ast.init_node.unwrap()) |init_node| {
-                const init_tag = tags[@intFromEnum(init_node)];
-                if (init_tag == .fn_proto or init_tag == .fn_proto_multi or init_tag == .fn_proto_one or init_tag == .fn_proto_simple or init_tag == .fn_decl) {
+                if (isFunctionValue(tags, data, init_node)) {
                     const name = getVarDeclName(ast, decl);
                     try definitions.append(allocator, try allocator.dupe(u8, name));
                 }
@@ -274,6 +274,24 @@ pub fn scanZigDefinitions(allocator: std.mem.Allocator, source: [:0]const u8) !s
     }
 
     return definitions;
+}
+
+/// Tells whether a declaration's initializer is a function value.
+/// `const f = fn() void {};` does not parse as a function node: Zig reads the
+/// signature `fn() void` and the body `{}` as two nodes, so the initializer is a
+/// `struct_init_one` whose type expression is the function prototype.
+fn isFunctionValue(tags: []const Ast.Node.Tag, data: []const Ast.Node.Data, node: Ast.Node.Index) bool {
+    return switch (tags[@intFromEnum(node)]) {
+        .fn_proto, .fn_proto_multi, .fn_proto_one, .fn_proto_simple, .fn_decl => true,
+        .struct_init_one, .struct_init_one_comma => blk: {
+            const type_expr = data[@intFromEnum(node)].node_and_opt_node[0];
+            break :blk switch (tags[@intFromEnum(type_expr)]) {
+                .fn_proto, .fn_proto_multi, .fn_proto_one, .fn_proto_simple => true,
+                else => false,
+            };
+        },
+        else => false,
+    };
 }
 
 fn getVarDeclName(ast: Ast, decl: anytype) []const u8 {

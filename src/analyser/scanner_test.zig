@@ -17,15 +17,18 @@ test "scanZigImports: basic internal imports" {
 
     var imports = try scanner.scanZigImports(allocator, source);
     defer {
-        for (imports.items) |item| allocator.free(item);
+        for (imports.items) |item| {
+            allocator.free(item.path);
+            if (item.alias) |alias| allocator.free(alias);
+        }
         imports.deinit(allocator);
     }
     
     // Should only contain internal imports
     try testing.expectEqual(@as(usize, 3), imports.items.len);
-    try testing.expectEqualStrings("common.zig", imports.items[0]);
-    try testing.expectEqualStrings("./core/injector.zig", imports.items[1]);
-    try testing.expectEqualStrings("../resolver.zig", imports.items[2]);
+    try testing.expectEqualStrings("common.zig", imports.items[0].path);
+    try testing.expectEqualStrings("./core/injector.zig", imports.items[1].path);
+    try testing.expectEqualStrings("../resolver.zig", imports.items[2].path);
 }
 
 test "scanZigImports: handle .S files" {
@@ -39,12 +42,15 @@ test "scanZigImports: handle .S files" {
 
     var imports = try scanner.scanZigImports(allocator, source);
     defer {
-        for (imports.items) |item| allocator.free(item);
+        for (imports.items) |item| {
+            allocator.free(item.path);
+            if (item.alias) |alias| allocator.free(alias);
+        }
         imports.deinit(allocator);
     }
     
     try testing.expectEqual(@as(usize, 1), imports.items.len);
-    try testing.expectEqualStrings("core/syscall_stub.S", imports.items[0]);
+    try testing.expectEqualStrings("core/syscall_stub.S", imports.items[0].path);
 }
 
 test "scanZigImports: ignore @import in comments or strings" {
@@ -60,12 +66,15 @@ test "scanZigImports: ignore @import in comments or strings" {
 
     var imports = try scanner.scanZigImports(allocator, source);
     defer {
-        for (imports.items) |item| allocator.free(item);
+        for (imports.items) |item| {
+            allocator.free(item.path);
+            if (item.alias) |alias| allocator.free(alias);
+        }
         imports.deinit(allocator);
     }
     
     try testing.expectEqual(@as(usize, 1), imports.items.len);
-    try testing.expectEqualStrings("valid.zig", imports.items[0]);
+    try testing.expectEqualStrings("valid.zig", imports.items[0].path);
 }
 
 test "scanZigImports: handle escaped characters" {
@@ -79,12 +88,15 @@ test "scanZigImports: handle escaped characters" {
 
     var imports = try scanner.scanZigImports(allocator, source);
     defer {
-        for (imports.items) |item| allocator.free(item);
+        for (imports.items) |item| {
+            allocator.free(item.path);
+            if (item.alias) |alias| allocator.free(alias);
+        }
         imports.deinit(allocator);
     }
     
     try testing.expectEqual(@as(usize, 1), imports.items.len);
-    try testing.expectEqualStrings("./folder with space/file.zig", imports.items[0]);
+    try testing.expectEqualStrings("./folder with space/file.zig", imports.items[0].path);
 }
 
 test "scanAsmSymbols: basic global symbols" {

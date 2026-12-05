@@ -16,7 +16,7 @@ test "graph node creation" {
     try testing.expectEqual(@as(usize, 2), g.nodes.count());
 
     var node = g.nodes.getPtr("agent.zig").?;
-    try node.symbols.append(allocator, try allocator.dupe(u8, "main"));
+    try node.symbols.append(allocator, .{ .name = "main", .metadata = .{} });
     try testing.expectEqual(@as(usize, 1), node.symbols.items.len);
 }
 
