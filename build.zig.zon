@@ -1,0 +1,20 @@
+.{
+    .name = .malware_dev_zig,
+    .fingerprint = 0xb90d5d42200f6413,
+    .version = "0.1.0",
+    .minimum_zig_version = "0.16.0",
+    .dependencies = .{},
+    .paths = .{
+        "build.zig",
+        "build.zig.zon",
+        "agent.zig",
+        "analyse_tool.zig",
+        "stack_verify.zig",
+        "test.ps1",
+        "src",
+        "helpers",
+        "docs",
+        "README.md",
+        "LICENSE",
+    },
+}
