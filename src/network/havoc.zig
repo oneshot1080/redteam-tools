@@ -4,6 +4,7 @@ const common = root.common;
 const defs = root.definitions;
 const resolver = root.api.resolver;
 const client = @import("client.zig");
+const config = @import("../config.zig");
 const dbg = common.dbg;
 
 pub var registered_agent_id_str: [4]u8 = undefined;
@@ -67,8 +68,8 @@ pub fn registerAgent(allocator: std.mem.Allocator) !bool {
 
     // 3. Construct JSON Manually for maximum control in 0.16.0
     const data_json = try std.fmt.allocPrint(allocator,
-        \\{{"AgentID":"{s}","Hostname":"{s}","Username":"ADMIN","Domain":"","InternalIP":"192.168.1.50","Process Path":"C:\\Windows\\System32\\cmd.exe","Process ID":"{s}","Process Parent ID":"0","Process Arch":"x64","Process Elevated":0,"OS Build":"NOT IMPLEMENTED YET","Sleep":1,"Process Name":"cmd.exe","OS Version":"10.0.1.0.19045"}}
-    , .{ registered_agent_id_str[0..], hostname, pid_str });
+        \\{{"AgentID":"{s}","Hostname":"{s}","Username":"{s}","Domain":"","InternalIP":"{s}","Process Path":"C:\\Windows\\System32\\cmd.exe","Process ID":"{s}","Process Parent ID":"0","Process Arch":"x64","Process Elevated":0,"OS Build":"","Sleep":1,"Process Name":"cmd.exe","OS Version":"10.0.1.0.19045"}}
+    , .{ registered_agent_id_str[0..], hostname, config.reported_username, config.reported_internal_ip, pid_str });
     defer allocator.free(data_json);
 
     const encoder = std.base64.standard.Encoder;

