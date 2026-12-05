@@ -3,6 +3,17 @@ const testing = std.testing;
 const graph = @import("graph.zig");
 const crawler = @import("crawler.zig");
 
+/// The crawler keys nodes by a path whose separators are normalised to '/'
+/// (see `CRAWLER.crawl`). Expected paths must go through the same normalisation,
+/// otherwise the match fails on Windows, where resolve() returns '\'.
+fn normalizedPath(allocator: std.mem.Allocator, path: []const u8) ![]u8 {
+    const resolved = try std.fs.path.resolve(allocator, &.{path});
+    for (resolved) |*c| {
+        if (c.* == '\\') c.* = '/';
+    }
+    return resolved;
+}
+
 test "basic crawler logic" {
     var arena = std.heap.ArenaAllocator.init(testing.allocator);
     defer arena.deinit();
@@ -16,13 +27,7 @@ test "basic crawler logic" {
     defer c.deinit();
 
     const cwd = std.Io.Dir.cwd();
-    
-    // Create test directory using system command or 0.16.0 way
-    // For now, let's assume zig-cache/test_crawler exists or we can create it
-    // I'll use a simpler approach: just test on a known file if possible, or mock
-    
-    // Try to create dir via Io
-    _ = cwd.createDirPath(io, "zig-cache/test_crawler") catch {};
+    try cwd.createDirPath(io, "zig-cache/test_crawler");
 
     const file1_path = "zig-cache/test_crawler/file1.zig";
     try cwd.writeFile(io, .{ .sub_path = file1_path, .data = "const f2 = @import(\"file2.zig\");" });
@@ -33,14 +38,14 @@ test "basic crawler logic" {
     const file3_path = "zig-cache/test_crawler/file3.S";
     try cwd.writeFile(io, .{ .sub_path = file3_path, .data = ".global my_test_symbol\nmy_test_symbol:\n  ret\n" });
 
-    const abs_path = try std.fs.path.resolve(allocator, &.{file1_path});
+    const abs_path = try normalizedPath(allocator, file1_path);
     defer allocator.free(abs_path);
 
     try c.crawl(abs_path);
 
-    const f1_res = try std.fs.path.resolve(allocator, &.{file1_path});
-    const f2_res = try std.fs.path.resolve(allocator, &.{file2_path});
-    const f3_res = try std.fs.path.resolve(allocator, &.{file3_path});
+    const f1_res = try normalizedPath(allocator, file1_path);
+    const f2_res = try normalizedPath(allocator, file2_path);
+    const f3_res = try normalizedPath(allocator, file3_path);
     defer allocator.free(f1_res);
     defer allocator.free(f2_res);
     defer allocator.free(f3_res);
