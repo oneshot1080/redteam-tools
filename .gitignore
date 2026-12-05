@@ -1,32 +1,25 @@
-# Build & temp files
+# Build output (regenerate with `zig build`)
+/zig-out/
+/.zig-cache/
+/zig-cache/
 *.exe
 *.pdb
-*.enc
-*.tmp
-*.temp
-
-# Cache directories
-.zig-cache/
-zig-out/
-
-# Compiled binaries & debug symbols
 *.dll
 *.lib
-*.pdb
+*.obj
 /analyse_tool
 
-# Generated diagrams (keep the .dot sources, not the renders)
-atlas-final-*.png
+# Generated artifacts, keep the .dot sources
+/docs/diagrams/*.png
+*.enc
 
-# MS Office lock files
+# Personal documents
+goals.docx
 ~$*
 
-# Editor & agent tool state
+# Agent / editor tool state
 .vscode/
 .claude/
 .reports/
 .understand-anything/
 skills/
-
-# Zig build cache (non-dot variant used by some builds)
-zig-cache/
