@@ -12,7 +12,7 @@ Tài liệu này tổng hợp toàn bộ các quy chuẩn (Conventions), tiêu c
     -   Zig native: `PascalCase` (ví dụ: `CacheEntry`).
     -   Windows Extern Types: `UPPER_CASE` (ví dụ: `IMAGE_DOS_HEADER`, `LDR_DATA_TABLE_ENTRY`).
 -   **Enums**: `PascalCase` cho tên enum, `UPPER_CASE` cho các trường (ví dụ: `TaskId.PROC_LIST`).
--   **Files**: `snake_case` (ví dụ: `task_output_buffer.zig`).
+-   **Files**: `snake_case` (ví dụ: `task_output_buffer.zig`). Ngoại lệ: file trong `src/definitions/` đặt theo tên DLL viết hoa (`KERNEL32.zig`, `NTDLL.zig`) vì mỗi file là một bản đồ API của một DLL.
 
 ### 1.2 Python Helpers
 -   Sử dụng quy chuẩn chuẩn của Python (PEP 8):
@@ -29,6 +29,8 @@ Dự án được tổ chức theo domain-driven:
 -   `src/evasion/`: Các kỹ thuật ẩn mình (behavior, environmental checks, stack spoofing).
 -   `src/network/`: Giao thức và logic kết nối C2 (WinHTTP, Havoc protocol).
 -   `src/storage/`: Mã hóa và lưu trữ payload (RC4, Steganography).
+-   `src/analyser/`: Quét source (import, call, definition) và dựng đồ thị phụ thuộc.
+-   `src/config.zig`: Cấu hình tại build time (C2 host, danh tính báo về) — không hardcode host/IP trong code.
 -   `helpers/`: Các script Python hỗ trợ mã hóa/băm.
 
 ---
@@ -67,6 +69,7 @@ Dự án áp dụng triết lý **Explicit Allocation** của Zig 0.16.0:
 
 ## 6. Quy chuẩn Build (Build Standards)
 
+-   **Build bằng `zig build`**: mọi bước (agent DLL, test, tool) khai báo trong `build.zig`; không chạy `zig build-exe` thủ công rồi commit binary.
 -   **ReleaseSmall**: Luôn ưu tiên build với tối ưu kích thước.
 -   **Symbol Stripping**: Luôn xóa symbol (`-fstrip`) để gây khó khăn cho việc dịch ngược.
 -   **Indirect Syscalls**: Sử dụng Indirect Syscalls thay vì gọi trực tiếp hoặc qua NTDLL hooks.

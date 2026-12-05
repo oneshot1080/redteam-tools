@@ -9,6 +9,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 - `docs/notes/techniques.md` — technical notes & debugging log (injection, stack spoofing, COFF, steganography)
 - `docs/notes/clean-code-review.md` — clean-code review snapshot (historical)
 - `docs/roadmap.md` — four-stage learning path
+- `docs/diagrams/*.dot` — architecture and execution graphs (Graphviz sources; render with `dot -Tpng`)
 
 ## Project Overview
 
@@ -32,17 +33,21 @@ zig build check-agent
 zig build test
 ```
 
-### Manual Build (for individual components)
+### Build Options
 ```powershell
-# Build agent DLL (stealth loader)
-zig build-lib agent.zig -O ReleaseSmall -fstrip -target x86_64-windows
+# Point the agent at your own teamserver (baked in at build time, never in source)
+zig build -Dc2-host=10.10.14.7
 
-# Build injection test
-zig build-exe notepad_injection.zig -O ReleaseSmall -fstrip -target x86_64-windows
+# Build the stack-spoofing verification tool
+zig build stack-verify
 ```
 
+The C2 host is a build option (`-Dc2-host`), read through `src/config.zig`. Never
+hardcode a host, username or IP in source again.
+
 ### Testing
-- **Unit Tests**: `zig build test` (runs tests from src/root.zig)
+- **Unit Tests**: `zig build test` (runs every test root listed in `build.zig`:
+  `src/root.zig`, `src/analyser/{crawler,graph,scanner,scanner_call,scanner_definitions}_test.zig`)
 - **Integration Tests**: `zig build check-agent` (executes test.ps1 PowerShell script)
 - **Manual Testing**: Run `test.ps1` directly in PowerShell with Bypass policy
 
@@ -53,7 +58,10 @@ The codebase follows a modular architecture organized by functionality:
 - **`src/root.zig`**: Main entry point that exports all modules
 - **`src/common.zig`**: Shared utilities, Windows API bindings, debug helpers
 - **`src/definitions/`**: Windows API function definitions and type structures
-- **`src/api/resolver.zig`**: Runtime API resolution via PEB traversal and hashing
+- **`src/resolver.zig`**: Runtime API resolution via PEB traversal and hashing (exported as `api.resolver`)
+- **`src/config.zig`**: Build-time configuration (C2 host, reported identity)
+- **`src/analyser/`**: Source scanners (imports, calls, definitions) and the code graph
+- **`stack_verify.zig`**: Standalone tool that prints the synthetic stack (not a unit test)
 - **`src/core/`**: Core functionality (syscalls, injection, COFF loading, process manipulation)
 - **`src/evasion/`**: Environmental and behavioral evasion techniques
 - **`src/network/`**: C2 communication protocols (Havoc framework integration)

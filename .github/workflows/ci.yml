@@ -1,0 +1,27 @@
+name: ci
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  build-and-test:
+    # The project targets Windows, and Zig runs the test binaries it builds,
+    # so the job runs on a Windows runner instead of cross-compiling.
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: mlugg/setup-zig@v2
+        with:
+          version: 0.16.0
+
+      - name: Build agent DLL
+        run: zig build
+
+      - name: Build verification tool
+        run: zig build stack-verify
+
+      - name: Run unit tests
+        run: zig build test
