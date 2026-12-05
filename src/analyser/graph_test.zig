@@ -33,13 +33,12 @@ test "addNode keeps the identifier it was given" {
     try testing.expectEqual(@as(usize, 0), node.symbols.items.len);
 }
 
-test "symbols can be appended to a node" {
+test "append a symbol to a node" {
     var arena = std.heap.ArenaAllocator.init(testing.allocator);
     defer arena.deinit();
     const allocator = arena.allocator();
 
     var g = graph.GRAPH.init(allocator);
-    defer g.deinit();
 
     try g.addNode("agent.zig", .zig);
 
@@ -48,6 +47,22 @@ test "symbols can be appended to a node" {
 
     try testing.expectEqual(@as(usize, 1), node.symbols.items.len);
     try testing.expectEqualStrings("main", node.symbols.items[0].name);
+    // No g.deinit() on purpose: this test is about append alone.
+}
+
+test "graph deinit frees a graph that has symbols and links" {
+    var arena = std.heap.ArenaAllocator.init(testing.allocator);
+    defer arena.deinit();
+    const allocator = arena.allocator();
+
+    var g = graph.GRAPH.init(allocator);
+
+    try g.addNode("agent.zig", .zig);
+    try g.addNode("stub.S", .@"asm");
+    try g.addSymbol("agent.zig", "main", .{});
+    try g.addLink("agent.zig", "main", "stub.S", "syscall_stub", .call);
+
+    g.deinit();
 }
 
 test "addSymbol and addLink keep the graph consistent" {
